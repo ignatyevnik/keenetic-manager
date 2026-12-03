@@ -121,8 +121,8 @@ python3 tools/build-linux.py --targets gui              # только GUI
 | tar.gz | `python3 tools/build-linux.py` | `keenetic-{cli,gui}-<ver>-<rid>.tar.gz` |
 | `.deb` | `python3 tools/build-linux.py` (без dpkg-deb) | `keenetic-{cli,gui}_<ver>_amd64.deb` |
 | `.rpm` | `packaging/linux/rpm/build-rpm.sh` (нужен `rpmbuild`, целевая арх.) | `keenetic-{cli,gui}-<ver>-1.*.rpm` |
-| pacman | `packaging/linux/arch/build-pacman.sh` (нужен `makepkg`, `TARGET=cli|gui`) | `keenetic-{cli,gui}-<ver>-1-*.pkg.tar.zst` |
-| AppImage | `packaging/linux/appimage/build-appimage.sh` (`TARGET=cli|gui`) | `keenetic-{cli,gui}-<ver>-x86_64.AppImage` |
+| pacman | `packaging/linux/arch/build-pacman.sh` (нужен `makepkg`; `TARGET=cli` или `TARGET=gui`) | `keenetic-{cli,gui}-<ver>-1-*.pkg.tar.zst` |
+| AppImage | `packaging/linux/appimage/build-appimage.sh` (`TARGET=cli` или `TARGET=gui`) | `keenetic-{cli,gui}-<ver>-x86_64.AppImage` |
 | всё сразу | `packaging/linux/build-all.sh` | `dist/` |
 
 Скрипты рассчитаны на Linux — перед запуском выставьте права:
