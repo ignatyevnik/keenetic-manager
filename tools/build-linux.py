@@ -4,7 +4,8 @@
 Что делает:
   1. публикует self-contained single-file бинарники (`dotnet publish`) под linux-x64 и linux-arm64;
   2. собирает portable tar.gz;
-  3. собирает .deb (ar + control.tar.gz + data.tar.gz, без dpkg-deb);
+  3. собирает .deb (структура как у dpkg-deb: ar + control.tar.gz + data.tar.gz);
+     если в системе есть dpkg-deb, используется он — это эталонный сборщик;
   4. проверяет получившиеся .deb и пишет SHA256SUMS.
 
 Запускается и на Windows, и на Linux — нужен только установленный .NET SDK 10.
@@ -21,6 +22,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import io
+import os
 import shutil
 import subprocess
 import sys
@@ -44,17 +46,21 @@ ARCH = {
     "linux-arm64": ("arm64", "aarch64"),
 }
 
-CLI_DEPENDS = "ca-certificates, libc6 (>= 2.31), libssl3 | libssl1.1, libstdc++6, zlib1g"
+# Жёсткие зависимости: альтернативы покрывают имена пакетов в Debian/Ubuntu разных выпусков (t64-переход).
+CLI_DEPENDS = "ca-certificates, libc6 (>= 2.31), libssl3 | libssl3t64 | libssl1.1, libstdc++6, zlib1g"
 
-GUI_DEPENDS = ", ".join(
+CLI_RECOMMENDS = ""
+
+# Для GUI X-библиотеки вынесены в Recommends: apt ставит их по умолчанию,
+# но установка не падает, если в дистрибутиве другое имя пакета.
+GUI_RECOMMENDS = ", ".join(
     [
-        CLI_DEPENDS,
         "libx11-6",
-        "libice6",
-        "libsm6",
+        "libice6 | libice6t64",
+        "libsm6 | libsm6t64",
         "libfontconfig1",
         "libfreetype6",
-        "libglib2.0-0",
+        "libglib2.0-0 | libglib2.0-0t64",
         "libgl1",
         "libxext6",
         "libxrandr2",
@@ -85,8 +91,8 @@ DESCRIPTIONS = {
 }
 
 GUI_EXTRAS = {
-    "usr/share/applications/keenetic-gui.desktop": (REPO_ROOT / "packaging" / "linux" / "gui" / "keenetic-gui.desktop"),
-    "usr/share/icons/hicolor/256x256/apps/keenetic-gui.png": (REPO_ROOT / "packaging" / "linux" / "gui" / "keenetic-gui.png"),
+    "usr/share/applications/keenetic-gui.desktop": REPO_ROOT / "packaging" / "linux" / "gui" / "keenetic-gui.desktop",
+    "usr/share/icons/hicolor/256x256/apps/keenetic-gui.png": REPO_ROOT / "packaging" / "linux" / "gui" / "keenetic-gui.png",
 }
 
 
@@ -132,9 +138,8 @@ def publish(target: str, rid: str, version: str, out_root: Path) -> Path:
             raise SystemExit(f"не найден бинарник {binary_name} в {target_dir}")
         binary = candidates[0]
 
-    magic = binary.read_bytes()[:4]
-    if magic != b"\x7fELF":
-        raise SystemExit(f"{binary} не является ELF-файлом (первые байты: {magic!r})")
+    if binary.read_bytes()[:4] != b"\x7fELF":
+        raise SystemExit(f"{binary} не является ELF-файлом")
 
     log(f"{target} ELF ok: {binary.name} ({binary.stat().st_size / 1_048_576:.1f} MiB)")
     return target_dir
@@ -151,47 +156,35 @@ def build_tarball(target: str, rid: str, version: str, publish_dir: Path, out_ro
     return path
 
 
-def _add_bytes(tar: tarfile.TarFile, name: str, data: bytes, mode: int) -> None:
-    info = tarfile.TarInfo(name)
-    info.size = len(data)
-    info.mode = mode
-    info.mtime = int(time.time())
-    info.uname = "root"
-    info.gname = "root"
-    tar.addfile(info, io.BytesIO(data))
+# ================= .deb =================
 
 
-def _write_ar(path: Path, members: list[tuple[str, bytes]]) -> None:
-    with path.open("wb") as handle:
-        handle.write(b"!<arch>\n")
-        for name, data in members:
-            header = "{:<16}{:<12}{:<6}{:<6}{:<8}{:<10}`\n".format(
-                name + "/", int(time.time()), 0, 0, "100644", len(data)
-            )
-            handle.write(header.encode("ascii"))
-            handle.write(data)
-            if len(data) % 2:
-                handle.write(b"\n")
+def _control_text(target: str, package: str, version: str, deb_arch: str, installed_kb: int) -> str:
+    depends = CLI_DEPENDS
+    recommends = GUI_RECOMMENDS if target == "gui" else CLI_RECOMMENDS
+
+    lines = [
+        f"Package: {package}",
+        f"Version: {version}",
+        f"Architecture: {deb_arch}",
+        "Maintainer: Keenetic Manager <noreply@example.invalid>",
+        f"Installed-Size: {installed_kb}",
+        f"Depends: {depends}",
+    ]
+    if recommends:
+        lines.append(f"Recommends: {recommends}")
+    lines += [
+        "Section: net",
+        "Priority: optional",
+        f"Description: Keenetic/Netcraze router {target.upper()}",
+        *[f" {line}" for line in DESCRIPTIONS[target]],
+        "Multi-Arch: foreign",
+    ]
+    return "\n".join(lines) + "\n"
 
 
-def _ar_members(data: bytes) -> list[tuple[str, bytes]]:
-    assert data.startswith(b"!<arch>\n"), "не ar-архив"
-    offset = 8
-    members: list[tuple[str, bytes]] = []
-    while offset + 60 <= len(data):
-        header = data[offset:offset + 60]
-        name = header[0:16].decode().strip().rstrip("/")
-        size = int(header[48:58].decode().strip())
-        payload = data[offset + 60:offset + 60 + size]
-        members.append((name, payload))
-        offset += 60 + size + (size % 2)
-    return members
-
-
-def build_deb(target: str, rid: str, version: str, publish_dir: Path, out_root: Path) -> Path:
-    _, binary_name, package = TARGETS[target]
-    deb_arch = ARCH[rid][0]
-
+def _deb_files(target: str, package: str, publish_dir: Path) -> dict[str, tuple[bytes, int]]:
+    _, binary_name, _ = TARGETS[target]
     files: dict[str, tuple[bytes, int]] = {
         f"usr/bin/{binary_name}": ((publish_dir / binary_name).read_bytes(), 0o755),
     }
@@ -199,46 +192,103 @@ def build_deb(target: str, rid: str, version: str, publish_dir: Path, out_root: 
     if target == "gui":
         for destination, source in GUI_EXTRAS.items():
             if source.exists():
-                files[destination] = (source.read_bytes(), 0o644 if destination.endswith(".desktop") else 0o644)
+                files[destination] = (source.read_bytes(), 0o644)
 
     if README.exists():
         files[f"usr/share/doc/{package}/README.md"] = (README.read_bytes(), 0o644)
 
+    return files
+
+
+def _dir_names(files: dict[str, tuple[bytes, int]]) -> list[str]:
+    dirs = {"."}
+    for path in files:
+        parts = path.split("/")
+        for index in range(1, len(parts)):
+            dirs.add("./" + "/".join(parts[:index]))
+    return sorted(dirs, key=lambda name: (name != ".", name.count("/"), name))
+
+
+def _add_entry(tar: tarfile.TarFile, name: str, mode: int, data: bytes | None = None) -> None:
+    info = tarfile.TarInfo(name)
+    info.mtime = int(time.time())
+    info.mode = mode
+    info.uname = "root"
+    info.gname = "root"
+    if data is None:
+        info.type = tarfile.DIRTYPE
+        info.size = 0
+        tar.addfile(info)
+    else:
+        info.size = len(data)
+        tar.addfile(info, io.BytesIO(data))
+
+
+def _write_ar(path: Path, members: list[tuple[str, bytes]]) -> None:
+    """ar-архив в том же виде, что делает dpkg-deb: имя без завершающего «/»."""
+    with path.open("wb") as handle:
+        handle.write(b"!<arch>\n")
+        for name, data in members:
+            header = "{:<16}{:<12}{:<6}{:<6}{:<8}{:<10}`\n".format(
+                name, int(time.time()), 0, 0, "100644", len(data)
+            )
+            handle.write(header.encode("ascii"))
+            handle.write(data)
+            if len(data) % 2:
+                handle.write(b"\n")
+
+
+def build_deb_native(target: str, version: str, publish_dir: Path, out_root: Path, deb_arch: str, package: str) -> Path:
+    """Эталонная сборка через dpkg-deb (если он есть)."""
+    files = _deb_files(target, package, publish_dir)
+
+    with tempfile.TemporaryDirectory() as tmp_name:
+        stage = Path(tmp_name) / "stage"
+        for name, (content, mode) in files.items():
+            destination = stage / name
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            destination.write_bytes(content)
+            destination.chmod(mode)
+
+        control_dir = stage / "DEBIAN"
+        control_dir.mkdir(parents=True, exist_ok=True)
+        installed_kb = max(1, sum((len(content) + 1023) // 1024 for content, _ in files.values()))
+        (control_dir / "control").write_text(
+            _control_text(target, package, version, deb_arch, installed_kb), encoding="utf-8"
+        )
+        (control_dir / "md5sums").write_text(
+            "\n".join(f"{hashlib.md5(c).hexdigest()}  {n}" for n, (c, _) in files.items()) + "\n",
+            encoding="utf-8",
+        )
+
+        deb_path = out_root / f"{package}_{version}_{deb_arch}.deb"
+        run(["dpkg-deb", "--root-owner-group", "--build", str(stage), str(deb_path)])
+        return deb_path
+
+
+def build_deb_python(target: str, version: str, publish_dir: Path, out_root: Path, deb_arch: str, package: str) -> Path:
+    """Кросс-сборка .deb без dpkg (Windows/Linux)."""
+    files = _deb_files(target, package, publish_dir)
     installed_kb = max(1, sum((len(content) + 1023) // 1024 for content, _ in files.values()))
-    depends = GUI_DEPENDS if target == "gui" else CLI_DEPENDS
-    description = DESCRIPTIONS[target]
-
-    control = "\n".join(
-        [
-            f"Package: {package}",
-            f"Version: {version}",
-            f"Architecture: {deb_arch}",
-            "Maintainer: Keenetic Manager <noreply@example.invalid>",
-            f"Installed-Size: {installed_kb}",
-            f"Depends: {depends}",
-            "Section: net",
-            "Priority: optional",
-            f"Description: Keenetic/Netcraze router {target.upper()}",
-            *[f" {line}" for line in description],
-            "Multi-Arch: foreign",
-        ]
-    ) + "\n"
-
-    md5sums = "\n".join(
-        f"{hashlib.md5(content).hexdigest()}  {name}" for name, (content, _) in files.items()
-    ) + "\n"
+    control = _control_text(target, package, version, deb_arch, installed_kb)
+    md5sums = "\n".join(f"{hashlib.md5(c).hexdigest()}  {n}" for n, (c, _) in files.items()) + "\n"
 
     with tempfile.TemporaryDirectory() as tmp_name:
         tmp = Path(tmp_name)
+
         control_tar = tmp / "control.tar.gz"
         with tarfile.open(control_tar, "w:gz", format=tarfile.GNU_FORMAT) as tar:
-            _add_bytes(tar, "./control", control.encode("utf-8"), 0o644)
-            _add_bytes(tar, "./md5sums", md5sums.encode("utf-8"), 0o644)
+            _add_entry(tar, ".", 0o755)
+            _add_entry(tar, "./control", 0o644, control.encode("utf-8"))
+            _add_entry(tar, "./md5sums", 0o644, md5sums.encode("utf-8"))
 
         data_tar = tmp / "data.tar.gz"
         with tarfile.open(data_tar, "w:gz", format=tarfile.GNU_FORMAT) as tar:
-            for name, (content, mode) in files.items():
-                _add_bytes(tar, "./" + name, content, mode)
+            for directory in _dir_names(files):
+                _add_entry(tar, directory, 0o755)
+            for name in sorted(files):
+                content, mode = files[name]
+                _add_entry(tar, "./" + name, mode, content)
 
         deb_path = out_root / f"{package}_{version}_{deb_arch}.deb"
         _write_ar(
@@ -249,38 +299,70 @@ def build_deb(target: str, rid: str, version: str, publish_dir: Path, out_root: 
                 ("data.tar.gz", data_tar.read_bytes()),
             ],
         )
+        return deb_path
+
+
+def build_deb(target: str, rid: str, version: str, publish_dir: Path, out_root: Path) -> Path:
+    _, binary_name, package = TARGETS[target]
+    deb_arch = ARCH[rid][0]
+
+    if shutil.which("dpkg-deb") and not os.environ.get("KEENETIC_PY_DEB"):
+        deb_path = build_deb_native(target, version, publish_dir, out_root, deb_arch, package)
+    else:
+        deb_path = build_deb_python(target, version, publish_dir, out_root, deb_arch, package)
 
     verify_deb(deb_path, binary_name)
     log(f".deb: {deb_path.name}")
     return deb_path
 
 
+def _ar_members(data: bytes) -> list[tuple[str, bytes]]:
+    assert data.startswith(b"!<arch>\n"), "не ar-архив"
+    offset = 8
+    members: list[tuple[str, bytes]] = []
+    while offset + 60 <= len(data):
+        header = data[offset:offset + 60]
+        name = header[0:16].decode().strip().rstrip("/")
+        size = int(header[48:58].decode().strip())
+        members.append((name, data[offset + 60:offset + 60 + size]))
+        offset += 60 + size + (size % 2)
+    return members
+
+
 def verify_deb(path: Path, binary_name: str) -> None:
     """Проверяем структуру .deb так, как её читает dpkg/apt."""
     members = dict(_ar_members(path.read_bytes()))
-    for required in ("debian-binary", "control.tar.gz", "data.tar.gz"):
-        if required not in members:
-            raise SystemExit(f"{path.name}: отсутствует член {required}")
+    names = set(members)
+    if "debian-binary" not in names:
+        raise SystemExit(f"{path.name}: нет debian-binary")
     if members["debian-binary"] != b"2.0\n":
         raise SystemExit(f"{path.name}: некорректный debian-binary")
 
-    with tarfile.open(fileobj=io.BytesIO(members["control.tar.gz"]), mode="r:gz") as control:
+    control_name = next((n for n in names if n.startswith("control.tar")), None)
+    data_name = next((n for n in names if n.startswith("data.tar")), None)
+    if control_name is None or data_name is None:
+        raise SystemExit(f"{path.name}: нет control.tar.* или data.tar.*")
+
+    with tarfile.open(fileobj=io.BytesIO(members[control_name]), mode="r:*") as control:
         control_file = control.extractfile("./control")
         if control_file is None:
             raise SystemExit(f"{path.name}: нет control")
         text = control_file.read().decode("utf-8")
-    if "Architecture: " not in text or "Version: " not in text:
-        raise SystemExit(f"{path.name}: в control нет обязательных полей")
+    for field in ("Package: ", "Architecture: ", "Version: ", "Description: "):
+        if field not in text:
+            raise SystemExit(f"{path.name}: в control нет поля «{field.strip()}»")
 
-    with tarfile.open(fileobj=io.BytesIO(members["data.tar.gz"]), mode="r:gz") as data:
-        names = data.getnames()
-        binary = next((name for name in names if name.endswith(f"bin/{binary_name}")), None)
+    with tarfile.open(fileobj=io.BytesIO(members[data_name]), mode="r:*") as data:
+        entries = data.getnames()
+        if "." not in entries:
+            raise SystemExit(f"{path.name}: в data.tar нет корневой записи «.»")
+        binary = next((name for name in entries if name.endswith(f"bin/{binary_name}")), None)
         if binary is None:
-            raise SystemExit(f"{path.name}: в data.tar.gz нет {binary_name}")
+            raise SystemExit(f"{path.name}: в data.tar нет {binary_name}")
+        if not any(name.rstrip("/") == "./usr/bin" for name in entries):
+            raise SystemExit(f"{path.name}: в data.tar нет каталога ./usr/bin")
         extracted = data.extractfile(binary)
-        if extracted is None:
-            raise SystemExit(f"{path.name}: не читается {binary}")
-        if extracted.read(4) != b"\x7fELF":
+        if extracted is None or extracted.read(4) != b"\x7fELF":
             raise SystemExit(f"{path.name}: {binary} не ELF")
 
 
