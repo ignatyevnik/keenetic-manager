@@ -1,0 +1,221 @@
+using System.Net;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using Renci.SshNet;
+
+namespace KeeneticDesktop;
+
+internal static class Program
+{
+    private static readonly HttpClientHandler Handler = new()
+    {
+        CookieContainer = new CookieContainer(),
+        UseCookies = true
+    };
+    private static readonly HttpClient Client = new(Handler);
+
+    // Настройки для RCI (KeeneticOS)
+    private const string BaseUrl = "https://router.local";
+    private const string Login = "admin";
+    private const string Password = "";
+    
+    // Настройки для SSH (Entware)
+    private const string SshHost = "router.local";
+    private const int SshPort = 222;
+    private const string SshUser = "root";
+    private const string SshPass = "";
+
+    // Настройки для веб-API NFQWS
+    private const string NfqwsWebUrl = "http://router.local:90"; // Порт по умолчанию для nfqws-keenetic-web
+    private const string NfqwsWebLogin = "root";
+    private const string NfqwsWebPass = "";
+
+    private static async Task Main()
+    {
+        Console.OutputEncoding = Encoding.UTF8;
+        Console.WriteLine("=== Keenetic RCI, SSH & NFQWS Web API ===\n");
+
+        try
+        {
+            if (await AuthenticateAsync())
+            {
+                Console.WriteLine("\n[Управление OPKG через SSH]");
+                ManageOpkg();
+
+                Console.WriteLine("\n[Управление NFQWS через Web API]");
+                await ManageNfqwsWebAsync();
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.ForegroundColor = ConsoleColor.Red;
+            Console.WriteLine($"\n[FATAL] {ex.Message}");
+            Console.ResetColor();
+        }
+
+        Console.WriteLine("\nНажмите любую клавишу для выхода...");
+        Console.ReadKey();
+    }
+
+    private static async Task<bool> AuthenticateAsync()
+    {
+        var authUri = new Uri(BaseUrl.TrimEnd('/') + "/auth");
+        Console.WriteLine($"[1] GET {authUri}");
+        using var firstResponse = await Client.GetAsync(authUri);
+
+        if (firstResponse.StatusCode != HttpStatusCode.Unauthorized)
+        {
+            Console.WriteLine("    Роутер не запросил авторизацию (возможно, сессия уже активна).");
+            return true;
+        }
+
+        var challenge = GetHeader(firstResponse, "X-NDM-Challenge");
+        var realm = GetHeader(firstResponse, "X-NDM-Realm");
+
+        if (string.IsNullOrEmpty(challenge) || string.IsNullOrEmpty(realm))
+        {
+            Console.WriteLine("    Не найдены заголовки авторизации.");
+            return false;
+        }
+
+        Console.WriteLine("\n[2] Вычисление ключа...");
+        var md5Hash = Md5Hex($"{Login}:{realm}:{Password}");
+        var key = Sha256Hex(challenge + md5Hash);
+
+        Console.WriteLine("\n[3] POST /auth");
+        var json = JsonSerializer.Serialize(new { login = Login, password = key });
+        using var content = new StringContent(json, Encoding.UTF8, "application/json");
+        using var authResponse = await Client.PostAsync(authUri, content);
+
+        if (authResponse.IsSuccessStatusCode)
+        {
+            Console.ForegroundColor = ConsoleColor.Green;
+            Console.WriteLine("    Аутентификация в RCI успешна!");
+            Console.ResetColor();
+            return true;
+        }
+
+        Console.WriteLine($"    Ошибка аутентификации: {await authResponse.Content.ReadAsStringAsync()}");
+        return false;
+    }
+
+    private static void ManageOpkg()
+    {
+        Console.WriteLine("Проверка обновлений OPKG...");
+        var upgradable = RunSshCommand("opkg list-upgradable");
+        
+        if (string.IsNullOrWhiteSpace(upgradable) || upgradable.Contains("not found"))
+        {
+            Console.ForegroundColor = ConsoleColor.Green;
+            Console.WriteLine("    Все пакеты обновлены.");
+            Console.ResetColor();
+        }
+        else
+        {
+            Console.WriteLine("    Доступны обновления:\n" + upgradable);
+            Console.WriteLine("    Запуск обновления...");
+            var result = RunSshCommand("opkg upgrade");
+            Console.ForegroundColor = ConsoleColor.Green;
+            Console.WriteLine("    Обновление завершено.");
+            Console.ResetColor();
+            Console.WriteLine(result);
+        }
+    }
+
+    private static async Task ManageNfqwsWebAsync()
+    {
+        // Создаем отдельный HttpClient для веб-интерфейса NFQWS, чтобы не смешивать cookie с RCI
+        var nfqwsHandler = new HttpClientHandler { CookieContainer = new CookieContainer(), UseCookies = true };
+        using var nfqwsClient = new HttpClient(nfqwsHandler) { BaseAddress = new Uri(NfqwsWebUrl) };
+
+        Console.WriteLine("Авторизация в веб-панели NFQWS...");
+        var loginData = new Dictionary<string, string>
+        {
+            { "cmd", "login" },
+            { "user", NfqwsWebLogin },
+            { "password", NfqwsWebPass }
+        };
+
+        using var loginContent = new FormUrlEncodedContent(loginData);
+        using var loginResponse = await nfqwsClient.PostAsync("/index.php", loginContent);
+        var loginBody = await loginResponse.Content.ReadAsStringAsync();
+
+        if (!loginResponse.IsSuccessStatusCode)
+        {
+            Console.ForegroundColor = ConsoleColor.Red;
+            Console.WriteLine($"    Ошибка входа в веб-панель: {loginBody}");
+            Console.ResetColor();
+            return;
+        }
+
+        Console.ForegroundColor = ConsoleColor.Green;
+        Console.WriteLine("    Вход выполнен.");
+        Console.ResetColor();
+
+        // Запрос статуса
+        Console.WriteLine("Запрос статуса NFQWS...");
+        var statusData = new Dictionary<string, string> { { "cmd", "status" } };
+        using var statusContent = new FormUrlEncodedContent(statusData);
+        using var statusResponse = await nfqwsClient.PostAsync("/index.php", statusContent);
+        var statusBody = await statusResponse.Content.ReadAsStringAsync();
+
+        Console.WriteLine($"    Ответ: {statusBody}");
+
+        // Простейший анализ: если сервис не запущен, пробуем запустить
+        if (statusBody.Contains("\"service\":false") || statusBody.Contains("\"status\":1"))
+        {
+            Console.ForegroundColor = ConsoleColor.Yellow;
+            Console.WriteLine("    Сервис NFQWS не запущен. Попытка запуска...");
+            Console.ResetColor();
+
+            var startData = new Dictionary<string, string> { { "cmd", "start" } };
+            using var startContent = new FormUrlEncodedContent(startData);
+            using var startResponse = await nfqwsClient.PostAsync("/index.php", startContent);
+            var startBody = await startResponse.Content.ReadAsStringAsync();
+            
+            Console.WriteLine($"    Ответ на запуск: {startBody}");
+        }
+        else
+        {
+            Console.ForegroundColor = ConsoleColor.Green;
+            Console.WriteLine("    Сервис NFQWS работает.");
+            Console.ResetColor();
+        }
+    }
+
+    private static string RunSshCommand(string command)
+    {
+        try
+        {
+            using var client = new SshClient(SshHost, SshPort, SshUser, SshPass);
+            client.Connect();
+            var fullCommand = $"export PATH=/opt/bin:/opt/sbin:$PATH && {command}";
+            using var cmd = client.CreateCommand(fullCommand);
+            var result = cmd.Execute();
+            var error = cmd.Error;
+            client.Disconnect();
+
+            if (!string.IsNullOrWhiteSpace(error) && string.IsNullOrWhiteSpace(result))
+                return $"[ОШИБКА]: {error}";
+            return result;
+        }
+        catch (Exception ex)
+        {
+            return $"[ИСКЛЮЧЕНИЕ SSH]: {ex.Message}";
+        }
+    }
+
+    // ---- Вспомогательные методы ----
+    private static string? GetHeader(HttpResponseMessage response, string name)
+    {
+        if (response.Headers.TryGetValues(name, out var values))
+            return values.FirstOrDefault();
+        if (response.Content.Headers.TryGetValues(name, out var contentValues))
+            return contentValues.FirstOrDefault();
+        return null;
+    }
+
+    private static string Md5Hex(string input) => Convert.ToHexString(MD5.HashData(Encoding.UTF8.GetBytes(input))).ToLowerInvariant();
+    private static string Sha256Hex(string input) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(input))).ToLowerInvariant();
+}

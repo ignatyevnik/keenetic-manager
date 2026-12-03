@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Keenetic Manager
+Comment=Управление роутерами Keenetic/Netcraze
+Exec=keenetic-gui
+Icon=keenetic-gui
+Terminal=false
+Categories=Network;System;
+Keywords=keenetic;router;nfqws;opkg;entware;

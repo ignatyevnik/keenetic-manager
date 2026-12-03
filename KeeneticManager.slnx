@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="Keenetic.Core/Keenetic.Core.csproj" />
+  <Project Path="Keenetic.Cli/Keenetic.Cli.csproj" />
+  <Project Path="Keenetic.Gui/Keenetic.Gui.csproj" />
+  <Project Path="KeeneticWPF/KeeneticWPF.csproj" />
+</Solution>

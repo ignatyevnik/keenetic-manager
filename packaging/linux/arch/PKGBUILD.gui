@@ -1,0 +1,22 @@
+# PKGBUILD для Arch Linux / Manjaro — графическое приложение.
+# Сборка: TARGET=gui ./build-pacman.sh
+pkgname=keenetic-gui
+pkgver=1.1.0
+pkgrel=1
+pkgdesc='Keenetic/Netcraze router GUI (RCI + Entware SSH)'
+arch=('x86_64' 'aarch64')
+url='https://github.com/'
+license=('custom')
+depends=('ca-certificates' 'glibc' 'openssl' 'zlib' 'libx11' 'libxext' 'libxrandr' 'libxi'
+         'libxcursor' 'libxfixes' 'libice' 'libsm' 'fontconfig' 'freetype2' 'glib2' 'mesa'
+         'libxkbcommon')
+options=('!strip')
+source=("keenetic-gui" "README.md" "keenetic-gui.desktop" "keenetic-gui.png")
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP')
+
+package() {
+  install -Dm755 "$srcdir/keenetic-gui" "$pkgdir/usr/bin/keenetic-gui"
+  install -Dm644 "$srcdir/keenetic-gui.desktop" "$pkgdir/usr/share/applications/keenetic-gui.desktop"
+  install -Dm644 "$srcdir/keenetic-gui.png" "$pkgdir/usr/share/icons/hicolor/256x256/apps/keenetic-gui.png"
+  install -Dm644 "$srcdir/README.md" "$pkgdir/usr/share/doc/keenetic-gui/README.md"
+}

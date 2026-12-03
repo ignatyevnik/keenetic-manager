@@ -1,0 +1,443 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Keenetic.Gui.MainWindow"
+        Title="Keenetic Manager"
+        Icon="avares://keenetic-gui/Assets/keenetic.png"
+        Width="1180" Height="800"
+        MinWidth="980" MinHeight="640"
+        Background="#1C2027"
+        RequestedThemeVariant="Dark">
+
+  <Window.Styles>
+    <Style Selector="TextBlock">
+      <Setter Property="Foreground" Value="#E6EDF3"/>
+    </Style>
+
+    <Style Selector="Button">
+      <Setter Property="Background" Value="#2C333F"/>
+      <Setter Property="Foreground" Value="White"/>
+      <Setter Property="Padding" Value="12,8"/>
+      <Setter Property="CornerRadius" Value="5"/>
+      <Setter Property="HorizontalContentAlignment" Value="Center"/>
+      <Setter Property="FontSize" Value="13"/>
+    </Style>
+
+    <Style Selector="Button.nav">
+      <Setter Property="HorizontalContentAlignment" Value="Left"/>
+      <Setter Property="HorizontalAlignment" Value="Stretch"/>
+      <Setter Property="Margin" Value="0,0,0,6"/>
+    </Style>
+
+    <Style Selector="TextBox">
+      <Setter Property="Background" Value="#0D1117"/>
+      <Setter Property="Foreground" Value="#E6EDF3"/>
+      <Setter Property="BorderBrush" Value="#30363D"/>
+      <Setter Property="Padding" Value="8"/>
+      <Setter Property="CornerRadius" Value="4"/>
+      <Setter Property="FontSize" Value="13"/>
+    </Style>
+
+    <Style Selector="TextBlock.h1">
+      <Setter Property="FontSize" Value="22"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+
+    <Style Selector="TextBlock.section">
+      <Setter Property="FontSize" Value="14"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Margin" Value="0,10,0,4"/>
+    </Style>
+
+    <Style Selector="TextBlock.muted">
+      <Setter Property="Foreground" Value="#8A93A6"/>
+    </Style>
+
+    <Style Selector="TextBlock.value">
+      <Setter Property="Foreground" Value="#58A6FF"/>
+    </Style>
+
+    <Style Selector="TextBlock.big">
+      <Setter Property="FontSize" Value="18"/>
+      <Setter Property="FontWeight" Value="Bold"/>
+    </Style>
+
+    <Style Selector="ListBox">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Padding" Value="0"/>
+    </Style>
+
+    <Style Selector="ListBoxItem">
+      <Setter Property="Padding" Value="0"/>
+    </Style>
+
+    <Style Selector="Border.card">
+      <Setter Property="Background" Value="#15181E"/>
+      <Setter Property="CornerRadius" Value="6"/>
+      <Setter Property="Padding" Value="14"/>
+    </Style>
+  </Window.Styles>
+
+  <Grid ColumnDefinitions="250,*">
+
+    <!-- Боковое меню -->
+    <Border Grid.Column="0" Background="#15181E" Padding="14,18">
+      <StackPanel Spacing="2">
+        <TextBlock Text="Keenetic Manager" FontSize="19" FontWeight="Bold" Foreground="#309DD8"
+                   HorizontalAlignment="Center" Margin="0,0,0,18"/>
+
+        <Button Classes="nav" Content="Дашборд" Click="OnDashboardClick"/>
+        <Button Classes="nav" Content="Устройства" Click="OnDevicesClick"/>
+        <Button Classes="nav" Content="Пакеты OPKG" Click="OnOpkgClick"/>
+        <Button Classes="nav" Content="Сервис NFQWS" Click="OnNfqwsClick"/>
+        <Button Classes="nav" Content="Редактор NFQWS" Click="OnEditorClick"/>
+        <Button Classes="nav" Content="DNS (DoT/DoH)" Click="OnDnsClick"/>
+        <Button Classes="nav" Content="Диски" Click="OnDisksClick"/>
+        <Button Classes="nav" Content="Wi-Fi" Click="OnWifiClick"/>
+        <Button Classes="nav" Content="Прошивка" Click="OnFirmwareClick"/>
+        <Button Classes="nav" Content="Подключение" Click="OnSettingsClick" Margin="0,14,0,0"/>
+
+        <TextBlock Text="Статус подключения:" Classes="muted" Margin="0,22,0,4"/>
+        <TextBlock x:Name="ConnStatus" Text="Ожидание…" Foreground="#FFC107" FontWeight="SemiBold" TextWrapping="Wrap"/>
+        <TextBlock x:Name="ConnDetail" Classes="muted" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0"/>
+      </StackPanel>
+    </Border>
+
+    <!-- Контент -->
+    <Grid Grid.Column="1" Margin="24,18,24,18" RowDefinitions="Auto,Auto,*">
+      <TextBlock x:Name="Header" Text="Дашборд" Classes="h1"/>
+      <TextBlock x:Name="DeviceInfo" Grid.Row="1" Text="Данные не загружены" Classes="muted" Margin="0,6,0,16"/>
+
+      <Grid Grid.Row="2">
+
+        <!-- ДАШБОРД -->
+        <Grid x:Name="PanelDashboard" ColumnDefinitions="*,*">
+          <StackPanel Grid.Column="0" Spacing="6" Margin="0,0,20,0">
+            <TextBlock Text="Загрузка процессора (CPU)" Classes="section" Margin="0"/>
+            <TextBlock x:Name="CpuText" Text="—" Classes="value"/>
+            <ProgressBar x:Name="CpuBar" Minimum="0" Maximum="100" Height="14"/>
+
+            <TextBlock Text="Оперативная память" Classes="section"/>
+            <TextBlock x:Name="RamText" Text="—" Classes="value"/>
+            <ProgressBar x:Name="RamBar" Minimum="0" Maximum="100" Height="14"/>
+
+            <TextBlock Text="Время работы" Classes="section"/>
+            <TextBlock x:Name="UptimeText" Text="—" Classes="big" Foreground="#2E7D32"/>
+
+            <TextBlock Text="Активные соединения" Classes="section"/>
+            <TextBlock x:Name="ConnectionsText" Text="—" Classes="muted"/>
+          </StackPanel>
+
+          <StackPanel Grid.Column="1" Spacing="12">
+            <Border Classes="card">
+              <StackPanel Spacing="6">
+                <TextBlock Text="Беспроводные сети" FontWeight="SemiBold" Foreground="#58A6FF"/>
+                <TextBlock x:Name="Wifi24Text" Text="2.4 ГГц: —"/>
+                <TextBlock x:Name="Wifi5Text" Text="5 ГГц: —"/>
+              </StackPanel>
+            </Border>
+
+            <Border Classes="card">
+              <StackPanel Spacing="6">
+                <TextBlock Text="Моё подключение" FontWeight="SemiBold" Foreground="#58A6FF"/>
+                <TextBlock x:Name="LocalIpText" Text="Мой IP: —"/>
+                <TextBlock x:Name="RciLatencyText" Text="Ответ RCI: —"/>
+              </StackPanel>
+            </Border>
+
+            <Button Content="Перезагрузить роутер" Click="OnRebootClick" Background="#D32F2F"
+                    HorizontalAlignment="Left" Margin="0,8,0,0"/>
+          </StackPanel>
+        </Grid>
+
+        <!-- OPKG -->
+        <Grid x:Name="PanelOpkg" IsVisible="False" RowDefinitions="Auto,Auto,*,Auto,Auto">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button x:Name="OpkgCheckButton" Content="Проверить обновления" Click="OnOpkgCheckClick" Background="#1F6FEB"/>
+            <Button x:Name="OpkgUpgradeButton" Content="Обновить все пакеты" Click="OnOpkgUpgradeClick"/>
+          </StackPanel>
+          <TextBlock x:Name="OpkgStatus" Grid.Row="1" Classes="muted" TextWrapping="Wrap" Margin="0,10,0,10"/>
+
+          <Border Grid.Row="2" Background="#0D1117" BorderBrush="#30363D" BorderThickness="1" CornerRadius="6">
+            <Grid RowDefinitions="32,*">
+              <Grid ColumnDefinitions="*,170,170" Background="#30363D" Height="32">
+                <TextBlock Text="Пакет" Margin="12,0" VerticalAlignment="Center" Foreground="#58A6FF" FontWeight="Bold"/>
+                <TextBlock Grid.Column="1" Text="Текущая" Margin="12,0" VerticalAlignment="Center" Foreground="#58A6FF" FontWeight="Bold"/>
+                <TextBlock Grid.Column="2" Text="Доступная" Margin="12,0" VerticalAlignment="Center" Foreground="#58A6FF" FontWeight="Bold"/>
+              </Grid>
+              <ListBox x:Name="OpkgList" Grid.Row="1">
+                <ListBox.ItemTemplate>
+                  <DataTemplate>
+                    <Grid ColumnDefinitions="*,170,170" Height="30">
+                      <TextBlock Text="{Binding Package}" Margin="12,0" VerticalAlignment="Center"/>
+                      <TextBlock Grid.Column="1" Text="{Binding Current}" Margin="12,0" VerticalAlignment="Center" Foreground="#8A93A6"/>
+                      <TextBlock Grid.Column="2" Text="{Binding Available}" Margin="12,0" VerticalAlignment="Center" Foreground="#7EE787"/>
+                    </Grid>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </Grid>
+          </Border>
+
+          <TextBlock Grid.Row="3" Text="Лог:" Classes="muted" Margin="0,10,0,4"/>
+          <TextBox Grid.Row="4" x:Name="OpkgLog" IsReadOnly="True" Height="100" TextWrapping="Wrap" FontFamily="monospace" FontSize="11"/>
+        </Grid>
+
+        <!-- NFQWS -->
+        <Grid x:Name="PanelNfqws" IsVisible="False" RowDefinitions="Auto,Auto,Auto,Auto,Auto,*,Auto">
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <TextBlock Text="Статус:" VerticalAlignment="Center"/>
+            <TextBlock x:Name="NfqwsService" Text="—" FontWeight="Bold" VerticalAlignment="Center" Foreground="#FFC107"/>
+            <TextBlock Text="Версия:" VerticalAlignment="Center" Margin="14,0,0,0"/>
+            <TextBlock x:Name="NfqwsVersion" Text="—" VerticalAlignment="Center" Foreground="#58A6FF"/>
+            <TextBlock x:Name="NfqwsPackageManager" Text="менеджер пакетов: —" Classes="muted" VerticalAlignment="Center" Margin="14,0,0,0"/>
+          </StackPanel>
+
+          <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8" Margin="0,12,0,0">
+            <Button Content="Запустить" Click="OnNfqwsStartClick" Background="#2E7D32"/>
+            <Button Content="Остановить" Click="OnNfqwsStopClick" Background="#D32F2F"/>
+            <Button Content="Перезапустить" Click="OnNfqwsRestartClick"/>
+          </StackPanel>
+
+          <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8" Margin="0,10,0,0">
+            <Button x:Name="NfqwsCheckButton" Content="Проверить обновления" Click="OnNfqwsCheckClick" Background="#1F6FEB"/>
+            <Button x:Name="NfqwsUpdateButton" Content="Установить обновление" Click="OnNfqwsUpdateClick"
+                    Background="#2E7D32" IsEnabled="False"/>
+          </StackPanel>
+
+          <TextBlock Grid.Row="3" x:Name="NfqwsUpdateInfo" Classes="muted" TextWrapping="Wrap" Margin="0,10,0,0"/>
+          <TextBlock Grid.Row="4" x:Name="NfqwsInfo" Classes="muted" TextWrapping="Wrap" Margin="0,4,0,0"/>
+
+          <TextBox Grid.Row="5" x:Name="NfqwsLog" IsReadOnly="True" TextWrapping="Wrap" FontFamily="monospace" FontSize="11" Margin="0,10,0,0"/>
+          <TextBlock Grid.Row="6" Text="Лог выполнения команд SSH" Classes="muted" FontSize="11" Margin="0,4,0,0"/>
+        </Grid>
+
+        <!-- РЕДАКТОР -->
+        <Grid x:Name="PanelEditor" IsVisible="False" RowDefinitions="Auto,Auto,*,Auto">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBlock Text="Файл:" VerticalAlignment="Center"/>
+            <ComboBox x:Name="EditorFiles" Width="200" SelectionChanged="OnEditorFileChanged"/>
+            <Button Content="Обновить" Click="OnEditorRefreshClick"/>
+            <Button Content="Сохранить" Click="OnEditorSaveClick" Background="#2E7D32"/>
+            <Button Content="Создать" Click="OnEditorCreateClick" Background="#1F6FEB"/>
+            <Button Content="Удалить" Click="OnEditorDeleteClick" Background="#D32F2F"/>
+            <Button Content="Экспорт ZIP" Click="OnEditorExportClick"/>
+            <Button Content="Импорт ZIP" Click="OnEditorImportClick"/>
+          </StackPanel>
+
+          <TextBlock Grid.Row="1" x:Name="EditorHint" Classes="muted" FontSize="11" TextWrapping="Wrap" Margin="0,8,0,8"/>
+          <TextBox Grid.Row="2" x:Name="EditorContent" AcceptsReturn="True" TextWrapping="NoWrap"
+                   FontFamily="monospace" FontSize="12"/>
+          <TextBlock Grid.Row="3" x:Name="EditorStatus" Classes="muted" Margin="0,8,0,0"/>
+        </Grid>
+
+        <!-- DNS -->
+        <Grid x:Name="PanelDns" IsVisible="False" RowDefinitions="Auto,Auto,Auto,*">
+          <TextBlock Text="Активные DNS-серверы" Classes="section" Margin="0"/>
+          <ListBox Grid.Row="1" x:Name="DnsList" MaxHeight="200">
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <Grid ColumnDefinitions="240,*" Height="30">
+                  <TextBlock Text="{Binding Address}" Margin="10,0" VerticalAlignment="Center" Foreground="#58A6FF"/>
+                  <TextBlock Grid.Column="1" Text="{Binding Sni}" Margin="10,0" VerticalAlignment="Center" Classes="muted"/>
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+
+          <Border Grid.Row="2" Classes="card" Margin="0,12,0,0">
+            <StackPanel Spacing="8">
+              <TextBlock Text="Изменить DNS-сервер" FontWeight="SemiBold"/>
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="Протокол:" Width="90" VerticalAlignment="Center"/>
+                <ComboBox x:Name="DnsProtocol" Width="160" SelectedIndex="0">
+                  <ComboBoxItem Content="DoT (TLS)"/>
+                  <ComboBoxItem Content="DoH (HTTPS)"/>
+                </ComboBox>
+              </StackPanel>
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="Upstream:" Width="90" VerticalAlignment="Center"/>
+                <TextBox x:Name="DnsUpstream" Width="320"/>
+              </StackPanel>
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="SNI (DoT):" Width="90" VerticalAlignment="Center"/>
+                <TextBox x:Name="DnsSni" Width="320"/>
+              </StackPanel>
+              <Button x:Name="DnsApplyButton" Content="Применить" Click="OnDnsApplyClick" Background="#1F6FEB" HorizontalAlignment="Left"/>
+            </StackPanel>
+          </Border>
+
+          <TextBlock Grid.Row="3" x:Name="DnsStatus" Classes="muted" Margin="0,10,0,0"/>
+        </Grid>
+
+        <!-- ДИСКИ -->
+        <Grid x:Name="PanelDisks" IsVisible="False" RowDefinitions="Auto,Auto,*">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button x:Name="DisksRefreshButton" Content="Обновить информацию" Click="OnDisksRefreshClick" Background="#1F6FEB"/>
+          </StackPanel>
+          <TextBlock Grid.Row="1" x:Name="DisksStatus" Classes="muted" Margin="0,10,0,10"/>
+          <Border Grid.Row="2" Background="#0D1117" BorderBrush="#30363D" BorderThickness="1" CornerRadius="6">
+            <Grid RowDefinitions="32,*">
+              <Grid ColumnDefinitions="*,160,110,110,110" Background="#30363D">
+                <TextBlock Text="Устройство" Margin="12,0" VerticalAlignment="Center" Foreground="#58A6FF" FontWeight="Bold"/>
+                <TextBlock Grid.Column="1" Text="ФС" Margin="12,0" VerticalAlignment="Center" Foreground="#58A6FF" FontWeight="Bold"/>
+                <TextBlock Grid.Column="2" Text="Всего, ГБ" Margin="12,0" VerticalAlignment="Center" Foreground="#58A6FF" FontWeight="Bold"/>
+                <TextBlock Grid.Column="3" Text="Занято" Margin="12,0" VerticalAlignment="Center" Foreground="#58A6FF" FontWeight="Bold"/>
+                <TextBlock Grid.Column="4" Text="Свободно" Margin="12,0" VerticalAlignment="Center" Foreground="#58A6FF" FontWeight="Bold"/>
+              </Grid>
+              <ListBox x:Name="DisksList" Grid.Row="1">
+                <ListBox.ItemTemplate>
+                  <DataTemplate>
+                    <Grid ColumnDefinitions="*,160,110,110,110" Height="30">
+                      <TextBlock Text="{Binding Name}" Margin="12,0" VerticalAlignment="Center"/>
+                      <TextBlock Grid.Column="1" Text="{Binding FsType}" Margin="12,0" VerticalAlignment="Center" Classes="muted"/>
+                      <TextBlock Grid.Column="2" Text="{Binding TotalGb}" Margin="12,0" VerticalAlignment="Center"/>
+                      <TextBlock Grid.Column="3" Text="{Binding UsedGb}" Margin="12,0" VerticalAlignment="Center"/>
+                      <TextBlock Grid.Column="4" Text="{Binding FreeGb}" Margin="12,0" VerticalAlignment="Center" Foreground="#7EE787"/>
+                    </Grid>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </Grid>
+          </Border>
+        </Grid>
+
+        <!-- УСТРОЙСТВА -->
+        <Grid x:Name="PanelDevices" IsVisible="False" RowDefinitions="Auto,Auto,*">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button x:Name="DevicesRefreshButton" Content="Обновить список" Click="OnDevicesRefreshClick" Background="#1F6FEB"/>
+          </StackPanel>
+          <TextBlock Grid.Row="1" x:Name="DevicesStatus" Classes="muted" Margin="0,10,0,10"/>
+          <Border Grid.Row="2" Background="#0D1117" BorderBrush="#30363D" BorderThickness="1" CornerRadius="6">
+            <Grid RowDefinitions="32,*">
+              <Grid ColumnDefinitions="*,160,180,*" Background="#30363D">
+                <TextBlock Text="Имя" Margin="12,0" VerticalAlignment="Center" Foreground="#58A6FF" FontWeight="Bold"/>
+                <TextBlock Grid.Column="1" Text="IP" Margin="12,0" VerticalAlignment="Center" Foreground="#58A6FF" FontWeight="Bold"/>
+                <TextBlock Grid.Column="2" Text="MAC" Margin="12,0" VerticalAlignment="Center" Foreground="#58A6FF" FontWeight="Bold"/>
+                <TextBlock Grid.Column="3" Text="Интерфейс" Margin="12,0" VerticalAlignment="Center" Foreground="#58A6FF" FontWeight="Bold"/>
+              </Grid>
+              <ListBox x:Name="DevicesList" Grid.Row="1">
+                <ListBox.ItemTemplate>
+                  <DataTemplate>
+                    <Grid ColumnDefinitions="*,160,180,*" Height="30">
+                      <TextBlock Text="{Binding Hostname}" Margin="12,0" VerticalAlignment="Center"/>
+                      <TextBlock Grid.Column="1" Text="{Binding Ip}" Margin="12,0" VerticalAlignment="Center"/>
+                      <TextBlock Grid.Column="2" Text="{Binding Mac}" Margin="12,0" VerticalAlignment="Center" Classes="muted"/>
+                      <TextBlock Grid.Column="3" Text="{Binding Interface}" Margin="12,0" VerticalAlignment="Center" Classes="muted"/>
+                    </Grid>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </Grid>
+          </Border>
+        </Grid>
+
+        <!-- WI-FI -->
+        <Grid x:Name="PanelWifi" IsVisible="False" ColumnDefinitions="*,*">
+          <Border Grid.Column="0" Classes="card" Margin="0,0,10,0">
+            <StackPanel Spacing="6">
+              <TextBlock Text="Сеть 2.4 ГГц" FontSize="16" FontWeight="SemiBold" Foreground="#58A6FF"/>
+              <TextBlock Text="Имя сети (SSID):" Classes="muted" Margin="0,8,0,0"/>
+              <TextBox x:Name="Wifi2Ssid" Width="260" HorizontalAlignment="Left"/>
+              <TextBlock Text="Пароль (8–63 символа, пусто — не менять):" Classes="muted"/>
+              <TextBox x:Name="Wifi2Password" PasswordChar="*" Width="260" HorizontalAlignment="Left"/>
+              <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,6,0,0">
+                <Button Content="Применить" Click="OnWifi2ApplyClick" Background="#2E7D32" Width="130"/>
+                <Button Content="Вкл/Выкл" Click="OnWifi2ToggleClick" Background="#FFC107" Foreground="Black" Width="130"/>
+              </StackPanel>
+              <TextBlock x:Name="Wifi2Status" Classes="muted" TextWrapping="Wrap" Margin="0,8,0,0"/>
+            </StackPanel>
+          </Border>
+
+          <Border Grid.Column="1" Classes="card" Margin="10,0,0,0">
+            <StackPanel Spacing="6">
+              <TextBlock Text="Сеть 5 ГГц" FontSize="16" FontWeight="SemiBold" Foreground="#58A6FF"/>
+              <TextBlock Text="Имя сети (SSID):" Classes="muted" Margin="0,8,0,0"/>
+              <TextBox x:Name="Wifi5Ssid" Width="260" HorizontalAlignment="Left"/>
+              <TextBlock Text="Пароль (8–63 символа, пусто — не менять):" Classes="muted"/>
+              <TextBox x:Name="Wifi5Password" PasswordChar="*" Width="260" HorizontalAlignment="Left"/>
+              <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,6,0,0">
+                <Button Content="Применить" Click="OnWifi5ApplyClick" Background="#2E7D32" Width="130"/>
+                <Button Content="Вкл/Выкл" Click="OnWifi5ToggleClick" Background="#FFC107" Foreground="Black" Width="130"/>
+              </StackPanel>
+              <TextBlock x:Name="Wifi5Status" Classes="muted" TextWrapping="Wrap" Margin="0,8,0,0"/>
+            </StackPanel>
+          </Border>
+        </Grid>
+
+        <!-- ПРОШИВКА -->
+        <Grid x:Name="PanelFirmware" IsVisible="False" ColumnDefinitions="420,*">
+          <StackPanel Grid.Column="0" Spacing="6" Margin="0,0,20,0">
+            <TextBlock Text="Текущая версия:" Classes="muted"/>
+            <TextBlock x:Name="FwVersion" Text="Загрузка…" FontSize="15" FontWeight="Bold" Foreground="#58A6FF"/>
+            <TextBlock Text="Канал обновлений:" Classes="muted" Margin="0,10,0,0"/>
+            <ComboBox x:Name="FwChannel" Width="220" HorizontalAlignment="Left" SelectedIndex="0">
+              <ComboBoxItem Content="stable (стабильный)"/>
+              <ComboBoxItem Content="preview (предварительный)"/>
+              <ComboBoxItem Content="draft (тестовый)"/>
+            </ComboBox>
+            <Button x:Name="FwCheckButton" Content="Проверить обновления" Click="OnFwCheckClick" Background="#1F6FEB"
+                    HorizontalAlignment="Left" Margin="0,14,0,0"/>
+            <Button x:Name="FwInstallButton" Content="Установить обновление" Click="OnFwInstallClick" Background="#2E7D32"
+                    HorizontalAlignment="Left" IsEnabled="False"/>
+            <TextBlock x:Name="FwStatus" Classes="muted" TextWrapping="Wrap" Margin="0,12,0,0"/>
+          </StackPanel>
+
+          <Grid Grid.Column="1" RowDefinitions="Auto,*">
+            <TextBlock Text="Лог обмена с сервером" Classes="muted"/>
+            <TextBox Grid.Row="1" x:Name="FwLog" IsReadOnly="True" TextWrapping="Wrap" FontFamily="monospace" FontSize="11"/>
+          </Grid>
+        </Grid>
+
+        <!-- НАСТРОЙКИ -->
+        <Grid x:Name="PanelSettings" IsVisible="False" RowDefinitions="*,Auto">
+          <ScrollViewer>
+            <StackPanel Width="560" HorizontalAlignment="Left" Spacing="4">
+              <TextBlock Text="Подключение к устройству" Classes="section" Margin="0"/>
+
+              <TextBlock Text="Адрес RCI (https://роутер или https://xxxx.keenetic.pro):" Classes="muted"/>
+              <TextBox x:Name="SetBaseUrl"/>
+
+              <TextBlock Text="Логин администратора:" Classes="muted"/>
+              <TextBox x:Name="SetLogin"/>
+
+              <TextBlock Text="Пароль администратора:" Classes="muted"/>
+              <TextBox x:Name="SetPassword" PasswordChar="*"/>
+
+              <CheckBox x:Name="SetInsecure" Content="Принимать самоподписанный TLS-сертификат" Margin="0,4,0,8"/>
+
+              <TextBlock Text="SSH (Entware)" Classes="section"/>
+              <TextBlock Text="Хост:" Classes="muted"/>
+              <TextBox x:Name="SetSshHost"/>
+              <TextBlock Text="Порт:" Classes="muted"/>
+              <TextBox x:Name="SetSshPort"/>
+              <TextBlock Text="Логин:" Classes="muted"/>
+              <TextBox x:Name="SetSshUser"/>
+              <TextBlock Text="Пароль:" Classes="muted"/>
+              <TextBox x:Name="SetSshPass" PasswordChar="*"/>
+              <TextBlock Text="Таймаут SSH-команд, сек:" Classes="muted"/>
+              <TextBox x:Name="SetTimeout"/>
+
+              <TextBlock Text="Веб-панель nfqws-keenetic-web" Classes="section"/>
+              <TextBlock Text="URL (http://роутер:90):" Classes="muted"/>
+              <TextBox x:Name="SetWebUrl"/>
+              <TextBlock Text="Логин:" Classes="muted"/>
+              <TextBox x:Name="SetWebLogin"/>
+              <TextBlock Text="Пароль:" Classes="muted"/>
+              <TextBox x:Name="SetWebPass" PasswordChar="*"/>
+
+              <Button Content="Сохранить в файл" Click="OnSettingsSaveClick" Background="#2E7D32"
+                      Width="220" HorizontalAlignment="Left" Margin="0,14,0,0"/>
+            </StackPanel>
+          </ScrollViewer>
+
+          <StackPanel Grid.Row="1" Spacing="4" Margin="0,10,0,0">
+            <TextBlock x:Name="SettingsStatus" Classes="muted" TextWrapping="Wrap"/>
+            <TextBlock x:Name="SettingsPath" Classes="muted" FontSize="11" TextWrapping="Wrap"/>
+          </StackPanel>
+        </Grid>
+
+      </Grid>
+    </Grid>
+  </Grid>
+</Window>
+

@@ -1,0 +1,14 @@
+# сборка
+bin/
+obj/
+dist/
+.tools/
+
+# секреты и локальные настройки (settings.json содержит пароли в открытом виде)
+settings.json
+*.user
+.vs/
+.idea/
+.DS_Store
+Thumbs.db
+*.log

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Keenetic CLI
+Comment=Keenetic/Netcraze router CLI (RCI + Entware SSH)
+Exec=keenetic-cli
+Icon=utilities-terminal
+Terminal=true
+Categories=Network;ConsoleOnly;

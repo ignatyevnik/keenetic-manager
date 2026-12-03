@@ -1,0 +1,147 @@
+# Keenetic Manager
+
+Приложение для управления роутерами Keenetic/Netcraze: RCI (KeeneticOS CLI), SSH-доступ в Entware,
+веб-панель `nfqws-keenetic-web`, пакеты `opkg`/`apk` и проверка/установка обновлений **nfqws2**.
+
+| Проект | Платформы | Назначение |
+|---|---|---|
+| `Keenetic.Core` | `net10.0` | Общая библиотека: настройки, SSH, RCI, пакетные менеджеры, nfqws, веб-панель |
+| `Keenetic.Gui` | Linux/Windows/macOS (`net10.0`, Avalonia) | Графическое приложение `keenetic-gui` |
+| `Keenetic.Cli` | Linux/Windows/macOS (`net10.0`) | Консольное приложение `keenetic-cli` |
+| `KeeneticWPF` | Windows (`net10.0-windows`) | Графическое приложение на WPF |
+
+Решение: [KeeneticManager.slnx](KeeneticManager.slnx).
+
+## Возможности
+
+* Дашборд: CPU, RAM, uptime, соединения, SSID 2.4/5 ГГц, задержка RCI, перезагрузка.
+* Пакеты: `opkg` (Entware/Keenetic) или `apk` (OpenWrt 25+) — проверка и установка обновлений.
+* NFQWS: статус/версия, start/stop/restart, проверка и установка обновлений `nfqws2-keenetic`
+  (и `nfqws-keenetic-web`), автоопределение `S51nfqws2`/`S51nfqws`.
+* Редактор конфигов NFQWS через веб-панель: чтение, сохранение, создание, удаление,
+  экспорт/импорт ZIP.
+* DNS (DoT/DoH), диски (Entware + media), подключённые устройства, Wi-Fi (SSID/пароль/вкл-выкл),
+  прошивка KeeneticOS (каналы stable/preview/draft).
+* Настройки в одном `settings.json` (Windows: `%APPDATA%\KeeneticManager`, Linux:
+  `$XDG_CONFIG_HOME/keenetic`), переопределение через `KEENETIC_CONFIG_DIR`. Шаблон:
+  [settings.example.json](settings.example.json).
+
+## Сборка
+
+```powershell
+dotnet build KeeneticManager.slnx -c Release
+```
+
+Windows-приложение (WPF):
+
+```powershell
+dotnet publish KeeneticWPF\KeeneticWPF.csproj -c Release -r win-x64 --self-contained true
+```
+
+## keenetic-cli
+
+```
+keenetic-cli [параметры] <команда> [аргументы]
+
+info                            состояние роутера, менеджер пакетов, nfqws
+check                           проверить обновления NFQWS и всех пакетов
+nfqws status|start|stop|restart
+nfqws check                     проверить только nfqws2-keenetic + nfqws-keenetic-web
+nfqws update [--yes]            установить обновления и перезапустить службу
+packages list|check
+packages upgrade [--all] [--yes]
+config path|show|init [--force]
+```
+
+Параметры: `--ssh-host`, `--ssh-port`, `--ssh-user`, `--ssh-password`, `--base-url`, `--login`,
+`--password`, `--web-url`, `--web-login`, `--web-password`, `--package-manager opkg|apk|auto`,
+`--insecure`, `--timeout <сек>`, `--json`, `--yes`, `--config <путь>`.
+
+Коды возврата: `0` — успех, `1` — ошибка, `2` — неверные аргументы, `3` — доступны обновления.
+
+```bash
+keenetic-cli --ssh-host 192.168.1.1 --ssh-password '...' info
+keenetic-cli nfqws check --json
+keenetic-cli nfqws update --yes
+keenetic-cli packages upgrade --all --yes
+```
+
+## Linux GUI (Avalonia)
+
+![Linux GUI](docs/linux-gui.png)
+
+`keenetic-gui` — тот же функционал, что у WPF-версии, на Avalonia 11: левое меню, панели
+«Дашборд», «Устройства», «Пакеты OPKG», «Сервис NFQWS», «Редактор NFQWS», «DNS», «Диски»,
+«Wi-Fi», «Прошивка», «Подключение». Настройки общие с CLI (`settings.json` из Core).
+
+Требования: X11-сессия (в Wayland работает через XWayland), `libx11`, `libfontconfig`,
+`libfreetype`, `libgl`/`mesa`, `libxkbcommon`. Сам бинарник — self-contained single-file,
+отдельный .NET Runtime не нужен (Avalonia/FontConfig/Skia поставляются внутри).
+
+Запуск из распакованного tar.gz:
+
+```bash
+tar -xzf keenetic-gui-1.1.0-linux-x64.tar.gz
+./keenetic-gui
+```
+
+> Если `$TMPDIR` смонтирован с `noexec`, single-file не сможет распаковать нативные библиотеки:
+> задайте `DOTNET_BUNDLE_EXTRACT_BASE_DIR=$HOME/.cache/keenetic-gui` (каталог должен быть исполняемым).
+
+## Обновления NFQWS
+
+Обновление идёт **через SSH** и не требует веб-панели:
+
+1. Определяется, что установлено: `nfqws2-keenetic` (init-скрипт `S51nfqws2`) или старый
+   `nfqws-keenetic` (`S51nfqws`), и доступный пакетный менеджер — `opkg` или `apk`.
+2. Проверка: `opkg update` + `opkg list-upgradable` (для apk — `apk --simulate -U upgrade`),
+   фильтр по пакету nfqws и `nfqws-keenetic-web` (панель обновляется вместе с nfqws, если стоит).
+3. Установка: `opkg upgrade <пакеты>` → перезапуск init-скрипта службы.
+
+В GUI — кнопки на панели «Сервис NFQWS», в CLI — `nfqws check` / `nfqws update`.
+
+Важно для `nfqws2`: пакет называется `nfqws2-keenetic`, фид —
+`https://nfqws.github.io/nfqws2-keenetic/all` (`/opt/etc/opkg/nfqws2-keenetic.conf`). Если пакет
+когда-то ставили вручную из `.ipk`, обновлений через opkg не будет — проверьте `ls /opt/etc/opkg/*.conf`.
+Старый `nfqws-keenetic` и новый `nfqws2-keenetic` — разные пакеты, апгрейд выполняется только для установленного.
+
+## Linux-сборка пакетов
+
+`Docker`/`dpkg`/`rpmbuild` не нужны для базовых артефактов — публикация кросс-платформенная:
+
+```bash
+python3 tools/build-linux.py --version 1.1.0            # cli + gui, linux-x64 и linux-arm64
+python3 tools/build-linux.py --targets gui              # только GUI
+```
+
+Готовые артефакты складываются в `dist/`:
+
+| Формат | Как собрать | Файл |
+|---|---|---|
+| tar.gz | `python3 tools/build-linux.py` | `keenetic-{cli,gui}-<ver>-<rid>.tar.gz` |
+| `.deb` | `python3 tools/build-linux.py` (без dpkg-deb) | `keenetic-{cli,gui}_<ver>_amd64.deb` |
+| `.rpm` | `packaging/linux/rpm/build-rpm.sh` (нужен `rpmbuild`, целевая арх.) | `keenetic-{cli,gui}-<ver>-1.*.rpm` |
+| pacman | `packaging/linux/arch/build-pacman.sh` (нужен `makepkg`, `TARGET=cli|gui`) | `keenetic-{cli,gui}-<ver>-1-*.pkg.tar.zst` |
+| AppImage | `packaging/linux/appimage/build-appimage.sh` (`TARGET=cli|gui`) | `keenetic-{cli,gui}-<ver>-x86_64.AppImage` |
+| всё сразу | `packaging/linux/build-all.sh` | `dist/` |
+
+Скрипты рассчитаны на Linux — перед запуском выставьте права:
+`chmod +x packaging/linux/*.sh packaging/linux/*/*.sh`.
+
+Установка `.deb`:
+
+```bash
+sudo apt install ./dist/keenetic-gui_1.1.0_amd64.deb   # GUI + ярлык в меню
+sudo apt install ./dist/keenetic-cli_1.1.0_amd64.deb   # CLI
+```
+
+## Безопасность и ограничения
+
+* Самоподписанный TLS-сертификат роутера не принимается по умолчанию — включите `--insecure`
+  (CLI) или галочку в настройках GUI. Отключение проверки снижает защиту от MITM.
+* SSH.NET не проверяет host key: подключение защищено паролем, но не привязкой к ключу хоста.
+* `settings.json` хранит пароли открытым текстом (chmod 600 на Linux). Для общих машин используйте
+  переменные окружения `KEENETIC_PASSWORD` / `KEENETIC_SSH_PASSWORD`.
+* `opkg update/upgrade` меняет состояние роутера — CLI спрашивает подтверждение, для скриптов есть `--yes`.
+* Linux-бинарники собраны и проверены структурно (ELF, состав пакетов), но не запускались на живом
+  Linux-хосте в этой среде; GUI дополнительно не проверялся на реальном дисплее.

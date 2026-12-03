@@ -1,0 +1,18 @@
+# PKGBUILD для Arch Linux / Manjaro.
+# Сборка: ./build-pacman.sh (копирует бинарник и README рядом с PKGBUILD).
+pkgname=keenetic-cli
+pkgver=1.1.0
+pkgrel=1
+pkgdesc='Keenetic/Netcraze router CLI (RCI + Entware SSH)'
+arch=('x86_64' 'aarch64')
+url='https://github.com/'
+license=('custom')
+depends=('ca-certificates' 'glibc' 'openssl' 'zlib')
+options=('!strip')
+source=("keenetic-cli" "README.md")
+sha256sums=('SKIP' 'SKIP')
+
+package() {
+  install -Dm755 "$srcdir/keenetic-cli" "$pkgdir/usr/bin/keenetic-cli"
+  install -Dm644 "$srcdir/README.md" "$pkgdir/usr/share/doc/keenetic-cli/README.md"
+}

@@ -1,0 +1,22 @@
+* text=auto eol=lf
+
+# shell/python — строго LF, иначе bash на Linux не запустит скрипты после checkout
+*.sh text eol=lf
+*.py text eol=lf
+*.spec text eol=lf
+*.desktop text eol=lf
+
+# исходники
+*.cs text eol=lf
+*.csproj text eol=lf
+*.slnx text eol=lf
+*.axaml text eol=lf
+*.xaml text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+
+# бинарники
+*.ico binary
+*.png binary
+*.deb binary
+*.tar.gz binary

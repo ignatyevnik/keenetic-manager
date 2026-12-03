@@ -1,0 +1,16 @@
+{
+  "BaseUrl": "https://192.168.1.1",
+  "Login": "admin",
+  "Password": "",
+  "SshHost": "192.168.1.1",
+  "SshPort": 222,
+  "SshUser": "root",
+  "SshPass": "",
+  "NfqwsWebUrl": "http://192.168.1.1:90",
+  "NfqwsWebLogin": "root",
+  "NfqwsWebPass": "",
+  "NfqwsPackage": "",
+  "NfqwsWebPackage": "nfqws-keenetic-web",
+  "AllowUntrustedTls": false,
+  "CommandTimeoutSeconds": 300
+}
