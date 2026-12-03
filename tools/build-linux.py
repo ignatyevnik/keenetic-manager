@@ -23,6 +23,7 @@ import argparse
 import hashlib
 import io
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -377,15 +378,29 @@ def write_sha256sums(artifacts: list[Path], out_root: Path) -> Path:
     return path
 
 
+def _read_project_version() -> str:
+    """Версия по умолчанию — из <Version> в csproj CLI, чтобы не забывать её менять."""
+    project = REPO_ROOT / "Keenetic.Cli" / "Keenetic.Cli.csproj"
+    try:
+        match = re.search(r"<Version>([^<]+)</Version>", project.read_text(encoding="utf-8"))
+        if match:
+            return match.group(1).strip()
+    except OSError:
+        pass
+    return "1.0.0"
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Сборка keenetic-cli/keenetic-gui для Linux")
-    parser.add_argument("--version", default="1.1.0", help="версия пакета (по умолчанию 1.1.0)")
+    parser.add_argument("--version", default=None, help="версия пакета (по умолчанию из csproj)")
     parser.add_argument("--rids", default="linux-x64,linux-arm64", help="RID через запятую")
     parser.add_argument("--targets", default="cli,gui", help="cli,gui (по умолчанию оба)")
     parser.add_argument("--out", default="dist", help="каталог для артефактов (по умолчанию dist)")
     parser.add_argument("--no-deb", action="store_true", help="не собирать .deb")
     parser.add_argument("--no-tar", action="store_true", help="не собирать tar.gz")
     args = parser.parse_args()
+    version = args.version or _read_project_version()
+    log(f"версия: {version}")
 
     rids = [rid.strip() for rid in args.rids.split(",") if rid.strip()]
     unknown_rids = [rid for rid in rids if rid not in ARCH]
@@ -404,11 +419,11 @@ def main() -> int:
     for target in targets:
         for rid in rids:
             log(f"=== {target} / {rid} ===")
-            publish_dir = publish(target, rid, args.version, out_root)
+            publish_dir = publish(target, rid, version, out_root)
             if not args.no_tar:
-                artifacts.append(build_tarball(target, rid, args.version, publish_dir, out_root))
+                artifacts.append(build_tarball(target, rid, version, publish_dir, out_root))
             if not args.no_deb:
-                artifacts.append(build_deb(target, rid, args.version, publish_dir, out_root))
+                artifacts.append(build_deb(target, rid, version, publish_dir, out_root))
 
     write_sha256sums(artifacts, out_root)
 

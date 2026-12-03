@@ -81,7 +81,7 @@ keenetic-cli packages upgrade --all --yes
 Запуск из распакованного tar.gz:
 
 ```bash
-tar -xzf keenetic-gui-1.1.0-linux-x64.tar.gz
+tar -xzf keenetic-gui-1.1.1-linux-x64.tar.gz
 ./keenetic-gui
 ```
 
@@ -110,7 +110,7 @@ tar -xzf keenetic-gui-1.1.0-linux-x64.tar.gz
 `Docker`/`dpkg`/`rpmbuild` не нужны для базовых артефактов — публикация кросс-платформенная:
 
 ```bash
-python3 tools/build-linux.py --version 1.1.0            # cli + gui, linux-x64 и linux-arm64
+python3 tools/build-linux.py --version 1.1.1            # cli + gui, linux-x64 и linux-arm64
 python3 tools/build-linux.py --targets gui              # только GUI
 ```
 
@@ -131,8 +131,8 @@ python3 tools/build-linux.py --targets gui              # только GUI
 Установка `.deb`:
 
 ```bash
-sudo apt install ./dist/keenetic-gui_1.1.0_amd64.deb   # GUI + ярлык в меню
-sudo apt install ./dist/keenetic-cli_1.1.0_amd64.deb   # CLI
+sudo apt install ./dist/keenetic-gui_1.1.1_amd64.deb   # GUI + ярлык в меню
+sudo apt install ./dist/keenetic-cli_1.1.1_amd64.deb   # CLI
 ```
 
 ## Безопасность и ограничения
