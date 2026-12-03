@@ -204,22 +204,26 @@ namespace KeeneticWPF
         private void BtnSettings_Click(object sender, RoutedEventArgs e)
         {
             ShowPanel(PanelSettings, "Настройки подключения");
-            TxtSetBaseUrl.Text = BaseUrl; TxtSetLogin.Text = Login; PwdSetPassword.Password = Password;
+            TxtSetBaseUrl.Text = BaseUrl; TxtSetLogin.Text = Login;
+            PwdSetPassword.Password = "";   // пароли в интерфейсе не показываем
             TxtSetSshHost.Text = SshHost; TxtSetSshPort.Text = SshPort.ToString();
-            TxtSetSshUser.Text = SshUser; PwdSetSshPass.Password = SshPass;
-            TxtSetNfqwsUrl.Text = NfqwsWebUrl; TxtSetNfqwsLogin.Text = NfqwsWebLogin; PwdSetNfqwsPass.Password = NfqwsWebPass;
+            TxtSetSshUser.Text = SshUser; PwdSetSshPass.Password = "";
+            TxtSetNfqwsUrl.Text = NfqwsWebUrl; TxtSetNfqwsLogin.Text = NfqwsWebLogin; PwdSetNfqwsPass.Password = "";
             ChkSetInsecure.IsChecked = _allowUntrustedTls;
-            TxtSettingsStatus.Text = "Файл настроек: " + SettingsStore.DefaultPath;
+            TxtSettingsStatus.Text = "Пароли не отображаются: пустое поле оставляет прежнее значение. Файл: " + SettingsStore.DefaultPath;
         }
 
         private async void BtnSaveSettings_Click(object sender, RoutedEventArgs e)
         {
-            BaseUrl = TxtSetBaseUrl.Text.Trim(); Login = TxtSetLogin.Text.Trim(); Password = PwdSetPassword.Password;
+            BaseUrl = TxtSetBaseUrl.Text.Trim(); Login = TxtSetLogin.Text.Trim();
+            if (!string.IsNullOrEmpty(PwdSetPassword.Password)) Password = PwdSetPassword.Password;
             SshHost = TxtSetSshHost.Text.Trim();
             if (int.TryParse(TxtSetSshPort.Text.Trim(), out int port) && port is > 0 and <= 65535) SshPort = port;
-            SshUser = TxtSetSshUser.Text.Trim(); SshPass = PwdSetSshPass.Password;
+            SshUser = TxtSetSshUser.Text.Trim();
+            if (!string.IsNullOrEmpty(PwdSetSshPass.Password)) SshPass = PwdSetSshPass.Password;
             NfqwsWebUrl = TxtSetNfqwsUrl.Text.Trim();
-            NfqwsWebLogin = TxtSetNfqwsLogin.Text.Trim(); NfqwsWebPass = PwdSetNfqwsPass.Password;
+            NfqwsWebLogin = TxtSetNfqwsLogin.Text.Trim();
+            if (!string.IsNullOrEmpty(PwdSetNfqwsPass.Password)) NfqwsWebPass = PwdSetNfqwsPass.Password;
             _allowUntrustedTls = ChkSetInsecure.IsChecked == true;
 
             try

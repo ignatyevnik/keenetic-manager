@@ -83,6 +83,14 @@ public static class SettingsStore
         RestrictPermissions(target);
     }
 
+    /// <summary>Удаляет сохранённые настройки (адреса, логины, пароли).</summary>
+    public static void Delete(string? path = null)
+    {
+        var target = path ?? DefaultPath;
+        if (File.Exists(target))
+            File.Delete(target);
+    }
+
     /// <summary>Пароли лежат в файле открытым текстом — ограничиваем доступ владельцем.</summary>
     private static void RestrictPermissions(string path)
     {

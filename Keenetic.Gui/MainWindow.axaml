@@ -392,6 +392,15 @@
         <Grid x:Name="PanelSettings" IsVisible="False" RowDefinitions="*,Auto">
           <ScrollViewer>
             <StackPanel Width="560" HorizontalAlignment="Left" Spacing="4">
+              <StackPanel Orientation="Horizontal" Spacing="16" Margin="0,0,0,4">
+                <CheckBox x:Name="SetReveal" Content="Показывать сохранённые значения"
+                          Checked="OnSettingsRevealChanged" Unchecked="OnSettingsRevealChanged"/>
+                <Button x:Name="SetForgetButton" Content="Удалить сохранённые настройки"
+                        Click="OnSettingsForgetClick" Background="#D32F2F"/>
+              </StackPanel>
+              <TextBlock x:Name="SetHint" Classes="muted" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,10"
+                         Text="Сохранённые значения скрыты. Пустое поле при сохранении оставляет прежнее значение; включите «Показывать сохранённые значения», чтобы их изменить."/>
+
               <TextBlock Text="Подключение к устройству" Classes="section" Margin="0"/>
 
               <TextBlock Text="Адрес RCI (https://роутер или https://xxxx.keenetic.pro):" Classes="muted"/>

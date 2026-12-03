@@ -969,50 +969,99 @@ public partial class MainWindow : Window
 
     // ================= НАСТРОЙКИ =================
 
+    private void FillField(TextBox box, bool reveal, string value)
+    {
+        box.Text = reveal ? value : "";
+        box.Watermark = reveal ? ""
+            : string.IsNullOrEmpty(value) ? "не задано" : "сохранено — оставьте пустым, чтобы не менять";
+    }
+
+    private void FillSecret(TextBox box, bool reveal, string value)
+    {
+        box.Text = reveal ? value : "";
+        box.Watermark = reveal ? ""
+            : string.IsNullOrEmpty(value) ? "не задан" : "сохранён — оставьте пустым, чтобы не менять";
+    }
+
     private void LoadSettingsToUi()
     {
-        SetBaseUrl.Text = _settings.BaseUrl;
-        SetLogin.Text = _settings.Login;
-        SetPassword.Text = _settings.Password;
-        SetSshHost.Text = _settings.SshHost;
-        SetSshPort.Text = _settings.SshPort.ToString();
-        SetSshUser.Text = _settings.SshUser;
-        SetSshPass.Text = _settings.SshPass;
-        SetTimeout.Text = _settings.CommandTimeoutSeconds.ToString();
-        SetWebUrl.Text = _settings.NfqwsWebUrl;
-        SetWebLogin.Text = _settings.NfqwsWebLogin;
-        SetWebPass.Text = _settings.NfqwsWebPass;
+        var reveal = SetReveal.IsChecked == true;
+
+        FillField(SetBaseUrl, reveal, _settings.BaseUrl);
+        FillField(SetLogin, reveal, _settings.Login);
+        FillSecret(SetPassword, reveal, _settings.Password);
+        FillField(SetSshHost, reveal, _settings.SshHost);
+        FillField(SetSshPort, reveal, _settings.SshPort.ToString());
+        FillField(SetSshUser, reveal, _settings.SshUser);
+        FillSecret(SetSshPass, reveal, _settings.SshPass);
+        FillField(SetTimeout, reveal, _settings.CommandTimeoutSeconds.ToString());
+        FillField(SetWebUrl, reveal, _settings.NfqwsWebUrl);
+        FillField(SetWebLogin, reveal, _settings.NfqwsWebLogin);
+        FillSecret(SetWebPass, reveal, _settings.NfqwsWebPass);
         SetInsecure.IsChecked = _settings.AllowUntrustedTls;
     }
+
+    private void OnSettingsRevealChanged(object? sender, RoutedEventArgs e) => LoadSettingsToUi();
 
     private async void OnSettingsSaveClick(object? sender, RoutedEventArgs e)
     {
         try
         {
-            _settings.BaseUrl = SetBaseUrl.Text?.Trim() ?? "";
-            _settings.Login = SetLogin.Text?.Trim() ?? "";
-            _settings.Password = SetPassword.Text ?? "";
-            _settings.SshHost = SetSshHost.Text?.Trim() ?? "";
+            // пустое поле = оставить прежнее значение (сохранённые значения по умолчанию не показываются)
+            if (!string.IsNullOrWhiteSpace(SetBaseUrl.Text)) _settings.BaseUrl = SetBaseUrl.Text.Trim();
+            if (!string.IsNullOrWhiteSpace(SetLogin.Text)) _settings.Login = SetLogin.Text.Trim();
+            if (!string.IsNullOrEmpty(SetPassword.Text)) _settings.Password = SetPassword.Text;
+            if (!string.IsNullOrWhiteSpace(SetSshHost.Text)) _settings.SshHost = SetSshHost.Text.Trim();
             if (int.TryParse(SetSshPort.Text?.Trim(), out var port) && port is > 0 and <= 65535)
                 _settings.SshPort = port;
-            _settings.SshUser = SetSshUser.Text?.Trim() ?? "";
-            _settings.SshPass = SetSshPass.Text ?? "";
+            if (!string.IsNullOrWhiteSpace(SetSshUser.Text)) _settings.SshUser = SetSshUser.Text.Trim();
+            if (!string.IsNullOrEmpty(SetSshPass.Text)) _settings.SshPass = SetSshPass.Text;
             if (int.TryParse(SetTimeout.Text?.Trim(), out var timeout) && timeout > 0)
                 _settings.CommandTimeoutSeconds = timeout;
-            _settings.NfqwsWebUrl = SetWebUrl.Text?.Trim() ?? "";
-            _settings.NfqwsWebLogin = SetWebLogin.Text?.Trim() ?? "";
-            _settings.NfqwsWebPass = SetWebPass.Text ?? "";
+            if (!string.IsNullOrWhiteSpace(SetWebUrl.Text)) _settings.NfqwsWebUrl = SetWebUrl.Text.Trim();
+            if (!string.IsNullOrWhiteSpace(SetWebLogin.Text)) _settings.NfqwsWebLogin = SetWebLogin.Text.Trim();
+            if (!string.IsNullOrEmpty(SetWebPass.Text)) _settings.NfqwsWebPass = SetWebPass.Text;
             _settings.AllowUntrustedTls = SetInsecure.IsChecked == true;
 
             SettingsStore.Save(_settings);
+            LoadSettingsToUi();
 
             SettingsStatus.Text = "Сохранено. Переподключение…";
             _service.Dispose();
             _service = new KeeneticService(_settings);
 
             await ConnectAsync();
-            SettingsStatus.Text = "Готово.";
+            SettingsStatus.Text = "Готово. Сохранённые значения скрыты.";
             SettingsPath.Text = "Файл настроек: " + SettingsStore.DefaultPath;
+        }
+        catch (Exception ex)
+        {
+            SettingsStatus.Text = "Ошибка: " + ex.Message;
+        }
+    }
+
+    private async void OnSettingsForgetClick(object? sender, RoutedEventArgs e)
+    {
+        if (!await ConfirmAsync("Удалить сохранённые настройки? Приложение забудет адрес, логины и пароли."))
+            return;
+
+        try
+        {
+            SettingsStore.Delete();
+            _settings = new AppSettings();
+            _service.Dispose();
+            _service = new KeeneticService(_settings);
+
+            SetReveal.IsChecked = false;
+            SetInsecure.IsChecked = false;
+            LoadSettingsToUi();
+
+            _dashboardTimer.Stop();
+            ConnStatus.Text = "Настройки удалены";
+            ConnStatus.Foreground = WarnBrush;
+            ConnDetail.Text = "Заполните адрес и логин в этой панели и нажмите «Сохранить в файл».";
+            SettingsStatus.Text = "Сохранённые настройки удалены.";
+            SettingsPath.Text = "Файл настроек: " + SettingsStore.DefaultPath + " (файла нет)";
         }
         catch (Exception ex)
         {
