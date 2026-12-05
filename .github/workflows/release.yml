@@ -52,9 +52,24 @@ jobs:
           python-version: '3.12'
 
       - name: Build unsigned executables
+        id: build
+        shell: pwsh
         run: |
           python --version
-          python tools/build-windows.py --no-zip
+          python tools/build-windows.py --no-zip *>&1 | Tee-Object -FilePath build.log
+          exit $LASTEXITCODE
+
+      - name: Publish build log on failure
+        if: failure() && steps.build.outcome == 'failure'
+        shell: pwsh
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "ci-log/${{ github.run_id }}"
+          Copy-Item build.log ci-build.log -Force
+          git add ci-build.log
+          git commit -m "ci: build log for run ${{ github.run_id }}"
+          git push origin "HEAD:ci-log/${{ github.run_id }}"
 
       - name: Pack signing input
         shell: pwsh
