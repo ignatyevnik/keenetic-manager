@@ -72,31 +72,6 @@ public static class DiskParser
     private static void AddDevice(List<DiskRow> rows, string id, JsonElement item)
     {
         var sizeBytes = ParseBytes(ReadString(item, "size"));
-        long totalBytes = 0;
-        long freeBytes = 0;
-        var fileSystems = new List<string>();
-
-        if (item.TryGetProperty("partition", out var partitions) && partitions.ValueKind == JsonValueKind.Object)
-        {
-            foreach (var partition in partitions.EnumerateObject())
-            {
-                var data = partition.Value;
-                if (!string.Equals(ReadString(data, "state"), "MOUNTED", StringComparison.OrdinalIgnoreCase))
-                    continue;
-
-                totalBytes += ParseBytes(ReadString(data, "total"));
-                freeBytes += ParseBytes(ReadString(data, "free"));
-
-                var fileSystem = ReadString(data, "fstype");
-                if (!string.IsNullOrWhiteSpace(fileSystem) &&
-                    !fileSystems.Contains(fileSystem, StringComparer.OrdinalIgnoreCase))
-                {
-                    fileSystems.Add(fileSystem);
-                }
-            }
-        }
-
-        if (totalBytes == 0) totalBytes = sizeBytes;
 
         var product = ReadString(item, "product");
         var manufacturer = ReadString(item, "manufacturer");
@@ -108,14 +83,47 @@ public static class DiskParser
         }
 
         var bus = ReadString(item, "bus");
-        var display = string.IsNullOrWhiteSpace(bus) ? name : $"{name} ({bus.ToUpperInvariant()}, {id})";
+        var deviceName = string.IsNullOrWhiteSpace(bus) ? name : $"{name} ({bus.ToUpperInvariant()}, {id})";
 
+        var partitions = new List<DiskRow>();
+        if (item.TryGetProperty("partition", out var partitionMap) && partitionMap.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var partition in partitionMap.EnumerateObject())
+            {
+                var data = partition.Value;
+                if (!string.Equals(ReadString(data, "state"), "MOUNTED", StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                var totalBytes = ParseBytes(ReadString(data, "total"));
+                var freeBytes = ParseBytes(ReadString(data, "free"));
+                var fileSystem = ReadString(data, "fstype");
+                var label = ReadString(data, "label");
+                if (string.IsNullOrWhiteSpace(label))
+                    label = ReadString(data, "id") ?? partition.Name;
+
+                partitions.Add(new DiskRow(
+                    $"{deviceName} — {label}",
+                    string.IsNullOrWhiteSpace(fileSystem) ? "—" : fileSystem,
+                    ToGb(totalBytes),
+                    ToGb(Math.Max(0, totalBytes - freeBytes)),
+                    ToGb(freeBytes)));
+            }
+        }
+
+        if (partitions.Count > 0)
+        {
+            rows.AddRange(partitions);
+            return;
+        }
+
+        // Устройство без смонтированных разделов — одна строка с общим размером.
+        var totalSize = sizeBytes;
         rows.Add(new DiskRow(
-            display,
-            fileSystems.Count == 0 ? "—" : string.Join(", ", fileSystems),
-            ToGb(totalBytes),
-            ToGb(Math.Max(0, totalBytes - freeBytes)),
-            ToGb(freeBytes)));
+            deviceName,
+            "—",
+            ToGb(totalSize),
+            ToGb(0),
+            ToGb(totalSize)));
     }
 
     private static string? ReadString(JsonElement element, string property)

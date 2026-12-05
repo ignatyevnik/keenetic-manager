@@ -390,11 +390,11 @@
                 <Button Content="Обновить информацию" Click="BtnRefreshDisks_Click" HorizontalAlignment="Left" Margin="0,0,0,15" Background="#1F6FEB"/>
                 <DataGrid x:Name="GridDisks" Grid.Row="1">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="Устройство" Binding="{Binding Name}" Width="220"/>
-                        <DataGridTextColumn Header="Файловая система" Binding="{Binding FsType}" Width="150"/>
+                        <DataGridTextColumn Header="Устройство" Binding="{Binding Name}" Width="*"/>
+                        <DataGridTextColumn Header="Файловая система" Binding="{Binding FsType}" Width="140"/>
                         <DataGridTextColumn Header="Всего (ГБ)" Binding="{Binding TotalGb}" Width="100"/>
                         <DataGridTextColumn Header="Занято (ГБ)" Binding="{Binding UsedGb}" Width="100"/>
-                        <DataGridTextColumn Header="Свободно (ГБ)" Binding="{Binding FreeGb}" Width="100"/>
+                        <DataGridTextColumn Header="Свободно (ГБ)" Binding="{Binding FreeGb}" Width="110"/>
                     </DataGrid.Columns>
                 </DataGrid>
             </Grid>

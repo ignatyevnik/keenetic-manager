@@ -92,7 +92,7 @@ keenetic-cli packages upgrade --all --yes
 Запуск из распакованного tar.gz:
 
 ```bash
-tar -xzf keenetic-gui-1.4.1-linux-x64.tar.gz
+tar -xzf keenetic-gui-1.4.2-linux-x64.tar.gz
 ./keenetic-gui
 ```
 
@@ -143,7 +143,7 @@ tar -xzf keenetic-gui-1.4.1-linux-x64.tar.gz
 * в CLI — `keenetic-cli update` (код возврата `3`, если доступна новая версия) и
   `keenetic-cli update --open`, чтобы сразу открыть релиз; `--json` даёт машиночитаемый вывод.
 
-Сравнивается версия запущенной сборки (`<Version>` из csproj, т.е. 1.4.1) с `tag_name`
+Сравнивается версия запущенной сборки (`<Version>` из csproj, т.е. 1.4.2) с `tag_name`
 последнего релиза. Автоматической установки нет: приложение не подменяет свои файлы, а открывает
 страницу релиза, откуда скачивается нужный пакет (`.deb`/tar.gz для Linux, `.zip` для Windows). Такой
 подход не требует прав администратора и одинаково работает для установленной версии и для
@@ -154,7 +154,7 @@ tar -xzf keenetic-gui-1.4.1-linux-x64.tar.gz
 `Docker`/`dpkg`/`rpmbuild` не нужны для базовых артефактов — публикация кросс-платформенная:
 
 ```bash
-python3 tools/build-linux.py --version 1.4.1            # cli + gui, linux-x64 и linux-arm64
+python3 tools/build-linux.py --version 1.4.2            # cli + gui, linux-x64 и linux-arm64
 python3 tools/build-linux.py --targets gui              # только GUI
 ```
 
@@ -177,8 +177,8 @@ python3 tools/build-linux.py --targets gui              # только GUI
 Установка `.deb`:
 
 ```bash
-sudo apt install ./dist/keenetic-gui_1.4.1_amd64.deb   # GUI + ярлык в меню
-sudo apt install ./dist/keenetic-cli_1.4.1_amd64.deb   # CLI
+sudo apt install ./dist/keenetic-gui_1.4.2_amd64.deb   # GUI + ярлык в меню
+sudo apt install ./dist/keenetic-cli_1.4.2_amd64.deb   # CLI
 ```
 
 ## Windows-сборка
@@ -190,14 +190,14 @@ python tools/build-windows.py --targets cli
 
 Результат в `dist/`:
 
-* `keenetic-manager-1.4.1-win-x64.msi` — установщик: `Keenetic Manager` в меню «Пуск» и на рабочем
+* `keenetic-manager-1.4.2-win-x64.msi` — установщик: `Keenetic Manager` в меню «Пуск» и на рабочем
   столе, обычное удаление через «Программы и компоненты»; ярлыки ведут на `KeeneticWPF.exe`, рядом
   в папке установки лежит `keenetic-cli.exe` и документация;
-* `keenetic-wpf-1.4.1-win-x64.zip` — переносимый вариант WPF-приложения;
-* `keenetic-cli-1.4.1-win-x64.zip` — переносимый CLI.
+* `keenetic-wpf-1.4.2-win-x64.zip` — переносимый вариант WPF-приложения;
+* `keenetic-cli-1.4.2-win-x64.zip` — переносимый CLI.
 
-Установка MSI: двойной клик или `msiexec /i dist\keenetic-manager-1.4.1-win-x64.msi`.
-Удаление: «Программы и компоненты» → Keenetic Manager, либо `msiexec /x dist\keenetic-manager-1.4.1-win-x64.msi`.
+Установка MSI: двойной клик или `msiexec /i dist\keenetic-manager-1.4.2-win-x64.msi`.
+Удаление: «Программы и компоненты» → Keenetic Manager, либо `msiexec /x dist\keenetic-manager-1.4.2-win-x64.msi`.
 Переносимые zip распаковать и запустить. При первом запуске SmartScreen может предупредить о
 неподписанном файле («Подробнее» → «Выполнить всё равно»). Настройки —
 `%APPDATA%\KeeneticManager\settings.json`, общие с CLI и Linux-версией.
