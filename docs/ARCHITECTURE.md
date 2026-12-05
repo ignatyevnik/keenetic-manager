@@ -3,7 +3,7 @@
 Документ отвечает на вопросы «что где лежит», «кто за что отвечает» и «как это работает целиком» —
 от нажатия кнопки в GUI до команды `opkg upgrade` на роутере и до собранного `.deb`.
 
-Версия на момент описания: **1.4.0**. Репозиторий: `github.com/ignatyevnik/keenetic-manager`.
+Версия на момент описания: **1.4.1**. Репозиторий: `github.com/ignatyevnik/keenetic-manager`.
 
 ---
 
@@ -106,9 +106,9 @@ KeeneticDesktop/
 │   └── ARCHITECTURE.md             # этот документ
 │
 └── dist/                           # артефакты сборки (в git не попадает)
-    ├── keenetic-{cli,gui}_1.4.0_{amd64,arm64}.deb
-    ├── keenetic-{cli,gui}-1.4.0-linux-{x64,arm64}.tar.gz
-    ├── keenetic-{wpf,cli}-1.4.0-win-x64.zip
+    ├── keenetic-{cli,gui}_1.4.1_{amd64,arm64}.deb
+    ├── keenetic-{cli,gui}-1.4.1-linux-{x64,arm64}.tar.gz
+    ├── keenetic-{wpf,cli}-1.4.1-win-x64.zip
     └── SHA256SUMS
 ```
 
@@ -269,6 +269,9 @@ POST /index.php  cmd=status | filenames | filecontent | filesave | filecreate |
   `InstallNfqwsUpdatesAsync`, `NfqwsActionAsync`;
 * данные: `GetDevicesAsync`, `GetDisksAsync`, `GetDnsServersAsync`, `ApplyDnsAsync`,
   `GetWifiInfoAsync`, `ApplyWifiSettingsAsync`, `ToggleWifiAsync`;
+* диски: `DiskParser.ParseMedia` понимает оба формата `show media` — объект устройств в корне
+  (`FlashStorage`, `Media0`) и `parse.media` от CLI; размер/свободно считаются по смонтированным
+  разделам (`partition.*.total/free`), поэтому USB-диск виден и без SSH;
 * прошивка: `GetFirmwareInfoAsync`, `CheckFirmwareAsync`, `InstallFirmwareAsync`;
 * утилиты: `GetLocalIpAddress`, `HasSsh`, `HasWebPanel`.
 
@@ -349,13 +352,13 @@ GET  /rci/components/list  (до 20 попыток, 1 раз в секунду)
 
 ```text
 GET https://api.github.com/repos/<owner>/<repo>/releases/latest
-← { tag_name: "v1.4.0", html_url: "…/releases/tag/v1.4.0", body: "…", assets: [ { name: "….deb" }, … ] }
+← { tag_name: "v1.4.1", html_url: "…/releases/tag/v1.4.1", body: "…", assets: [ { name: "….deb" }, … ] }
 ```
 
 * версия приложения — `Assembly.GetEntryAssembly().GetName().Version` (то есть `<Version>` из csproj);
 * репозиторий по умолчанию `ignatyevnik/keenetic-manager`, переопределяется `KEENETIC_UPDATE_REPO`
   (например, для форка);
-* сравнение — по числовым компонентам (`v1.4.0` → `1.4.0`, суффиксы `-rc1`/`+build` отбрасываются);
+* сравнение — по числовым компонентам (`v1.4.1` → `1.4.1`, суффиксы `-rc1`/`+build` отбрасываются);
 * ответ `404` — «репозиторий/релизы не найдены», `403/429` — «GitHub ограничил частоту запросов»;
 * автоустановки нет: GUI предлагает открыть страницу релиза (`Process.Start` + `UseShellExecute`,
   на Linux это xdg-open), CLI печатает ссылку и список файлов.
@@ -428,7 +431,7 @@ WPF не собирается под Linux — для Linux сделан Avaloni
 dotnet build KeeneticManager.slnx -c Release
 ```
 
-Версия задаётся `<Version>` в трёх `csproj` (`1.4.0`). `tools/build-linux.py` берёт её оттуда,
+Версия задаётся `<Version>` в трёх `csproj` (`1.4.1`). `tools/build-linux.py` берёт её оттуда,
 если не передан `--version`.
 
 ### 9.2. Linux-публикация
@@ -503,7 +506,7 @@ packaging/linux/build-all.sh            # всё, что доступно в с�
 
 ### 9.6. Релиз
 
-Теги `v1.1.0`, `v1.1.1`, `v1.4.0` (аннотированные). В релиз кладутся **8 Linux-файлов + 2 Windows-zip
+Теги `v1.1.0`, `v1.1.1`, `v1.4.1` (аннотированные). В релиз кладутся **8 Linux-файлов + 2 Windows-zip
 + MSI + `SHA256SUMS`**; проверка у пользователя — `sha256sum -c SHA256SUMS`.
 
 Релиз собирается автоматически: push тега `v*` запускает `.github/workflows/release.yml` — два джоба

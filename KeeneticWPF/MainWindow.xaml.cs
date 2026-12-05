@@ -1207,29 +1207,19 @@ namespace KeeneticWPF
             var json = await RunRciParseCommandAsync("show media");
             try
             {
-                using var doc = JsonDocument.Parse(json);
-                if (doc.RootElement.TryGetProperty("parse", out var parse) && parse.TryGetProperty("media", out var media))
+                foreach (var row in DiskParser.ParseMedia(json))
                 {
-                    foreach (var item in media.EnumerateArray())
+                    list.Add(new DiskInfo
                     {
-                        if (!item.TryGetProperty("size", out var sizeElement)) continue;
-                        if (!long.TryParse(sizeElement.GetString(), out long sizeBytes)) continue;
-                        long.TryParse(item.TryGetProperty("free", out var freeElement) ? freeElement.GetString() : null, out long freeBytes);
-
-                        var name = item.TryGetProperty("name", out var nameElement) ? nameElement.GetString() ?? "" : "";
-                        var fsType = item.TryGetProperty("system", out var systemElement) ? systemElement.GetString() ?? "" : "";
-
-                        list.Add(new DiskInfo
-                        {
-                            Name = name,
-                            FsType = fsType,
-                            TotalGb = (sizeBytes / 1024.0 / 1024 / 1024).ToString("F1"),
-                            UsedGb = ((sizeBytes - freeBytes) / 1024.0 / 1024 / 1024).ToString("F1"),
-                            FreeGb = (freeBytes / 1024.0 / 1024 / 1024).ToString("F1"),
-                        });
-                    }
+                        Name = row.Name,
+                        FsType = row.FsType,
+                        TotalGb = row.TotalGb,
+                        UsedGb = row.UsedGb,
+                        FreeGb = row.FreeGb,
+                    });
                 }
-            } catch { }
+            }
+            catch { }
             GridDisks.ItemsSource = list;
         }
         private async void BtnRefreshDisks_Click(object sender, RoutedEventArgs e) => await RefreshDisksAsync();

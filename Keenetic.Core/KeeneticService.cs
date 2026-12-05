@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Text;
@@ -320,33 +321,8 @@ public sealed class KeeneticService : IDisposable
         }
 
         var json = await SafeGetJsonAsync("rci/show/media", "show media", cancellationToken);
-        if (json is null) return rows;
-
-        try
-        {
-            using var document = JsonDocument.Parse(json);
-            var root = Unwrap(document);
-            if (!root.TryGetProperty("media", out var media) || media.ValueKind != JsonValueKind.Array)
-                return rows;
-
-            foreach (var item in media.EnumerateArray())
-            {
-                if (!item.TryGetProperty("size", out var sizeElement)) continue;
-                if (!long.TryParse(sizeElement.GetString(), out var sizeBytes)) continue;
-                long.TryParse(item.TryGetProperty("free", out var freeElement) ? freeElement.GetString() : null, out var freeBytes);
-
-                rows.Add(new DiskRow(
-                    ReadString(item, "name") ?? "",
-                    ReadString(item, "system") ?? "",
-                    (sizeBytes / 1024.0 / 1024 / 1024).ToString("F1"),
-                    ((sizeBytes - freeBytes) / 1024.0 / 1024 / 1024).ToString("F1"),
-                    (freeBytes / 1024.0 / 1024 / 1024).ToString("F1")));
-            }
-        }
-        catch (JsonException)
-        {
-            // игнорируем
-        }
+        if (json is not null)
+            rows.AddRange(DiskParser.ParseMedia(json));
 
         return rows;
     }
