@@ -5,6 +5,9 @@
 
 Подробное описание архитектуры, структуры и внутренних сценариев: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
+Политика подписи и приватности: [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md),
+[PRIVACY.md](PRIVACY.md).
+
 | Проект | Платформы | Назначение |
 |---|---|---|
 | `Keenetic.Core` | `net10.0` | Общая библиотека: настройки, SSH, RCI, пакетные менеджеры, nfqws, веб-панель |
@@ -143,6 +146,7 @@ python3 tools/build-linux.py --targets gui              # только GUI
 |---|---|---|
 | tar.gz | `python3 tools/build-linux.py` | `keenetic-{cli,gui}-<ver>-<rid>.tar.gz` |
 | `.zip` (Windows) | `python tools/build-windows.py` | `keenetic-{wpf,cli}-<ver>-win-x64.zip` |
+| `.msi` (Windows) | `python tools/build-windows.py` (нужен WiX 5) | `keenetic-manager-<ver>-win-x64.msi` |
 | `.deb` | `python3 tools/build-linux.py` (без dpkg-deb) | `keenetic-{cli,gui}_<ver>_amd64.deb` |
 | `.rpm` | `packaging/linux/rpm/build-rpm.sh` (нужен `rpmbuild`, целевая арх.) | `keenetic-{cli,gui}-<ver>-1.*.rpm` |
 | pacman | `packaging/linux/arch/build-pacman.sh` (нужен `makepkg`; `TARGET=cli` или `TARGET=gui`) | `keenetic-{cli,gui}-<ver>-1-*.pkg.tar.zst` |
@@ -162,18 +166,32 @@ sudo apt install ./dist/keenetic-cli_1.2.0_amd64.deb   # CLI
 ## Windows-сборка
 
 ```powershell
-python tools/build-windows.py            # wpf + cli, win-x64
+python tools/build-windows.py            # wpf + cli, win-x64 (+ MSI, если установлен WiX)
 python tools/build-windows.py --targets cli
 ```
 
-Получаются переносимые архивы (self-contained, .NET ставить не нужно):
+Результат в `dist/`:
 
-* `keenetic-wpf-1.2.0-win-x64.zip` — `KeeneticWPF.exe`, графическое приложение (Windows);
-* `keenetic-cli-1.2.0-win-x64.zip` — `keenetic-cli.exe`, консоль.
+* `keenetic-manager-1.2.0-win-x64.msi` — установщик: `Keenetic Manager` в меню «Пуск» и на рабочем
+  столе, обычное удаление через «Программы и компоненты»; ярлыки ведут на `KeeneticWPF.exe`, рядом
+  в папке установки лежит `keenetic-cli.exe` и документация;
+* `keenetic-wpf-1.2.0-win-x64.zip` — переносимый вариант WPF-приложения;
+* `keenetic-cli-1.2.0-win-x64.zip` — переносимый CLI.
 
-Распаковать и запустить; при первом запуске SmartScreen может предупредить о неподписанном файле
-(«Подробнее» → «Выполнить всё равно»). Настройки — `%APPDATA%\KeeneticManager\settings.json`, общие
-с CLI и Linux-версией.
+Установка MSI: двойной клик или `msiexec /i dist\keenetic-manager-1.2.0-win-x64.msi`.
+Удаление: «Программы и компоненты» → Keenetic Manager, либо `msiexec /x dist\keenetic-manager-1.2.0-win-x64.msi`.
+Переносимые zip распаковать и запустить. При первом запуске SmartScreen может предупредить о
+неподписанном файле («Подробнее» → «Выполнить всё равно»). Настройки —
+`%APPDATA%\KeeneticManager\settings.json`, общие с CLI и Linux-версией.
+
+Для сборки MSI нужен WiX 5 (бесплатная версия, ставится как .NET-инструмент):
+
+```powershell
+dotnet tool install --global wix --version 5.0.2
+wix extension add -g WixToolset.UI.wixext/5.0.2
+```
+
+Без WiX скрипт собирает только zip (`--no-installer` отключает MSI принудительно).
 
 ### Подпись Windows (SignPath)
 

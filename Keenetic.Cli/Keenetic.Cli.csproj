@@ -11,6 +11,12 @@
     <InvariantGlobalization>true</InvariantGlobalization>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <Version>1.2.0</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <AssemblyTitle>Keenetic Manager CLI</AssemblyTitle>
+    <Product>Keenetic Manager</Product>
+    <Company>Keenetic Manager</Company>
+    <Copyright>Copyright © 2026 Nikita Ignatyev</Copyright>
+    <Authors>Nikita Ignatyev</Authors>
     <Authors>Keenetic Manager</Authors>
     <Description>Keenetic/Netcraze router CLI: RCI, SSH, opkg/apk, nfqws2 updates</Description>
   </PropertyGroup>

@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+
+  <Package Name="Keenetic Manager"
+           Manufacturer="Keenetic Manager"
+           Version="$(var.ProductVersion)"
+           UpgradeCode="B7C0F4B0-3A5E-4E4F-9C3A-2F1D6B7C8D91"
+           Scope="perMachine"
+           Compressed="yes"
+           InstallerVersion="500"
+           Language="1033">
+
+    <SummaryInformation Description="Keenetic Manager $(var.ProductVersion) installer" />
+
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Keenetic Manager is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Icon Id="AppIcon" SourceFile="$(var.IconFile)" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/ignatyevnik/keenetic-manager" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="Keenetic Manager" />
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="ApplicationProgramsFolder" Name="Keenetic Manager" />
+    </StandardDirectory>
+
+    <StandardDirectory Id="DesktopFolder" />
+
+    <Feature Id="ProductFeature" Title="Keenetic Manager" Level="1">
+      <ComponentGroupRef Id="ProductComponents" />
+      <ComponentRef Id="StartMenuShortcut" />
+      <ComponentRef Id="DesktopShortcut" />
+    </Feature>
+
+    <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+    <WixVariable Id="WixUILicenseRtf" Value="$(var.LicenseRtf)" />
+  </Package>
+
+  <Fragment>
+    <ComponentGroup Id="ProductComponents" Directory="INSTALLFOLDER">
+      <Component Id="MainExecutable" Guid="4B6A0F2C-2D7E-4B1A-8C55-9E3D1A7B2C10">
+        <File Id="KeeneticWPFExe" Source="$(var.WpfDir)\KeeneticWPF.exe" KeyPath="yes" />
+      </Component>
+
+      <Component Id="CliExecutable" Guid="A1D2E3F4-5B6C-4D7E-8F90-1A2B3C4D5E6F">
+        <File Id="KeeneticCliExe" Source="$(var.CliDir)\keenetic-cli.exe" KeyPath="yes" />
+      </Component>
+
+      <Component Id="Documentation" Guid="C3D4E5F6-7A8B-4C9D-0E1F-2A3B4C5D6E7F">
+        <File Id="ReadmeFile" Source="$(var.DocsDir)\README.md" />
+        <File Id="LicenseFile" Source="$(var.DocsDir)\LICENSE" />
+        <File Id="SigningPolicyFile" Source="$(var.DocsDir)\CODE_SIGNING_POLICY.md" />
+        <File Id="PrivacyFile" Source="$(var.DocsDir)\PRIVACY.md" />
+      </Component>
+    </ComponentGroup>
+
+    <Component Id="StartMenuShortcut" Directory="ApplicationProgramsFolder"
+               Guid="D5E6F7A8-9B0C-4D1E-2F3A-4B5C6D7E8F90">
+      <Shortcut Id="AppStartMenuShortcut"
+                Name="Keenetic Manager"
+                Description="Keenetic/Netcraze router manager"
+                Target="[INSTALLFOLDER]KeeneticWPF.exe"
+                WorkingDirectory="INSTALLFOLDER"
+                Icon="AppIcon" />
+      <RemoveFolder Id="RemoveApplicationProgramsFolder" On="uninstall" />
+      <RegistryValue Root="HKCU" Key="Software\Keenetic\Manager"
+                     Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+
+    <Component Id="DesktopShortcut" Directory="DesktopFolder"
+               Guid="E7F8A9B0-1C2D-4E3F-5A6B-7C8D9E0F1A2B">
+      <Shortcut Id="AppDesktopShortcut"
+                Name="Keenetic Manager"
+                Description="Keenetic/Netcraze router manager"
+                Target="[INSTALLFOLDER]KeeneticWPF.exe"
+                WorkingDirectory="INSTALLFOLDER"
+                Icon="AppIcon" />
+      <RegistryValue Root="HKCU" Key="Software\Keenetic\Manager"
+                     Name="DesktopShortcut" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+  </Fragment>
+</Wix>

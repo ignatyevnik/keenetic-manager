@@ -12,6 +12,12 @@
     <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
     <InvariantGlobalization>true</InvariantGlobalization>
     <Version>1.2.0</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <AssemblyTitle>Keenetic Manager</AssemblyTitle>
+    <Product>Keenetic Manager</Product>
+    <Company>Keenetic Manager</Company>
+    <Copyright>Copyright © 2026 Nikita Ignatyev</Copyright>
+    <Authors>Nikita Ignatyev</Authors>
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
   </PropertyGroup>
 

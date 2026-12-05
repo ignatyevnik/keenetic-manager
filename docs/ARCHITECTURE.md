@@ -32,7 +32,9 @@
 KeeneticDesktop/
 ├── KeeneticManager.slnx            # решение: Core + Cli + Gui + WPF
 ├── README.md                       # пользовательская документация
-├── LICENSE                         # лицензия репозитория (с GitHub)
+├── LICENSE                         # лицензия репозитория (MIT)
+├── CODE_SIGNING_POLICY.md          # политика подписи для SignPath Foundation
+├── PRIVACY.md                      # политика приватности (сеть, данные)
 ├── settings.example.json           # шаблон settings.json без секретов
 ├── .gitignore                      # bin/obj/dist/.tools, settings.json, .vs/.idea
 ├── .gitattributes                  # LF для скриптов, binary для png/ico/deb
@@ -78,6 +80,10 @@ KeeneticDesktop/
 ├── .github/workflows/
 │   ├── build.yml                   # push/PR: сборка Windows-решения и Linux-проектов
 │   └── release.yml                 # тег v*: Linux+Windows пакеты → GitHub Release
+│
+├── packaging/windows/
+│   ├── keenetic-manager.wxs        # WiX 5: MSI-установщик (ярлыки, удаление, лицензия)
+│   └── license.rtf                 # MIT для диалога лицензии в MSI
 │
 ├── packaging/linux/
 │   ├── build-all.sh                # всё сразу (deb + rpm + pacman + AppImage, если есть инструменты)
@@ -452,9 +458,17 @@ python tools/build-windows.py           # wpf + cli, win-x64
 к существующему `dist/SHA256SUMS`. Есть режимы `--no-zip` (только publish, для подписи в CI) и
 `--zip-only` (упаковать уже подписанные exe).
 
+Установщик: WiX 5 (`dotnet tool install --global wix --version 5.0.2`,
+`wix extension add -g WixToolset.UI.wixext/5.0.2`). Сценарий
+`packaging/windows/keenetic-manager.wxs` собирает `keenetic-manager-<ver>-win-x64.msi`:
+Program Files, ярлыки в «Пуск» и на рабочем столе, запись в «Программы и компоненты» с иконкой,
+диалог лицензии (MIT), штатное удаление. Пути к exe, иконке и версия передаются в WiX через
+`-d WpfDir=… -d CliDir=… -d ProductVersion=…`, поэтому скрипт не зависит от фиксированных каталогов.
+Без WiX MSI пропускается (`--no-installer` отключает принудительно).
+
 Подпись (опционально): в CI на тег `v*` exe отправляются в SignPath
 (`signpath/github-action-submit-signing-request`), подписанные файлы проверяются через
-`Get-AuthenticodeSignature` и только потом пакуются в zip. Без секретов `SIGNPATH_*` шаг
+`Get-AuthenticodeSignature` и только потом пакуются в zip и MSI. Без секретов `SIGNPATH_*` шаг
 пропускается, релиз остаётся неподписанным.
 
 ### 9.4. `.deb`
@@ -487,7 +501,7 @@ packaging/linux/build-all.sh            # всё, что доступно в с�
 ### 9.6. Релиз
 
 Теги `v1.1.0`, `v1.1.1`, `v1.2.0` (аннотированные). В релиз кладутся **8 Linux-файлов + 2 Windows-zip
-+ `SHA256SUMS`**; проверка у пользователя — `sha256sum -c SHA256SUMS`.
++ MSI + `SHA256SUMS`**; проверка у пользователя — `sha256sum -c SHA256SUMS`.
 
 Релиз собирается автоматически: push тега `v*` запускает `.github/workflows/release.yml` — два джоба
 (`ubuntu-latest` собирает `.deb`/tar.gz, `windows-latest` — exe, при наличии секретов подписывает их

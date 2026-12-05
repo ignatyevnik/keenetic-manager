@@ -27,6 +27,10 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 README = REPO_ROOT / "README.md"
 RID = "win-x64"
+INSTALLER_SCRIPT = REPO_ROOT / "packaging" / "windows" / "keenetic-manager.wxs"
+INSTALLER_LICENSE = REPO_ROOT / "packaging" / "windows" / "license.rtf"
+INSTALLER_ICON = REPO_ROOT / "KeeneticWPF" / "icon.ico"
+WIX_UI_EXTENSION = "WixToolset.UI.wixext/5.0.2"
 
 # target -> (csproj, exe, package name)
 TARGETS: dict[str, tuple[Path, str, str]] = {
@@ -108,6 +112,58 @@ def build_zip(target: str, version: str, publish_dir: Path, out_root: Path) -> P
     return path
 
 
+def _find_wix() -> str | None:
+    found = shutil.which("wix")
+    if found:
+        return found
+    candidate = Path.home() / ".dotnet" / "tools" / "wix.exe"
+    return str(candidate) if candidate.exists() else None
+
+
+def build_installer(version: str, out_root: Path) -> Path | None:
+    wix = _find_wix()
+    if not wix:
+        log("wix не найден — MSI пропущен (dotnet tool install --global wix --version 5.0.2)")
+        return None
+
+    if not INSTALLER_SCRIPT.exists():
+        raise SystemExit(f"не найден сценарий установщика: {INSTALLER_SCRIPT}")
+
+    wpf_dir = out_root / "publish" / "windows" / "wpf"
+    cli_dir = out_root / "publish" / "windows" / "cli"
+    for required in (wpf_dir / "KeeneticWPF.exe", cli_dir / "keenetic-cli.exe"):
+        if not required.exists():
+            log(f"нет {required.name} — MSI пропущен")
+            return None
+
+    subprocess.run([wix, "extension", "add", "-g", WIX_UI_EXTENSION], capture_output=True, check=False)
+
+    msi = out_root / f"keenetic-manager-{version}-{RID}.msi"
+    cmd = [
+        wix, "build", str(INSTALLER_SCRIPT),
+        "-o", str(msi),
+        "-ext", "WixToolset.UI.wixext",
+        "-d", f"WpfDir={wpf_dir}",
+        "-d", f"CliDir={cli_dir}",
+        "-d", f"DocsDir={REPO_ROOT}",
+        "-d", f"IconFile={INSTALLER_ICON}",
+        "-d", f"LicenseRtf={INSTALLER_LICENSE}",
+        "-d", f"ProductVersion={version}",
+    ]
+    log("+ " + " ".join(str(part) for part in cmd))
+    subprocess.run(cmd, check=True)
+
+    if not msi.exists() or msi.stat().st_size < 1_000_000:
+        raise SystemExit(f"MSI не собран: {msi}")
+
+    pdb = msi.with_suffix(".wixpdb")
+    if pdb.exists():
+        pdb.unlink()
+
+    log(f"msi: {msi.name} ({msi.stat().st_size / 1_048_576:.1f} MiB)")
+    return msi
+
+
 def update_sha256sums(artifacts: list[Path], out_root: Path) -> Path:
     """Дописывает суммы Windows-файлов к существующему SHA256SUMS (Linux-сборка)."""
     path = out_root / "SHA256SUMS"
@@ -137,6 +193,7 @@ def main() -> int:
     parser.add_argument("--out", default="dist", help="каталог для артефактов (по умолчанию dist)")
     parser.add_argument("--no-zip", action="store_true", help="только publish, без zip (для подписи в CI)")
     parser.add_argument("--zip-only", action="store_true", help="только zip из уже опубликованных файлов")
+    parser.add_argument("--no-installer", action="store_true", help="не собирать MSI-установщик")
     args = parser.parse_args()
 
     targets = [target.strip() for target in args.targets.split(",") if target.strip()]
@@ -161,6 +218,12 @@ def main() -> int:
             if not (publish_dir / TARGETS[target][1]).exists():
                 raise SystemExit(f"нет {TARGETS[target][1]} в {publish_dir} — сначала запустите без --zip-only")
             artifacts.append(build_zip(target, version, publish_dir, out_root))
+
+        if not args.no_installer:
+            msi = build_installer(version, out_root)
+            if msi:
+                artifacts.append(msi)
+
         update_sha256sums(artifacts, out_root)
 
     log("готово:")

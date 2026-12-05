@@ -43,7 +43,9 @@ jobs:
 
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: |
+            10.0.x
+            8.0.x
 
       - name: Build unsigned executables
         run: python tools/build-windows.py --no-zip
@@ -104,7 +106,14 @@ jobs:
           Copy-Item $wpf.FullName dist/publish/windows/wpf/ -Force
           Copy-Item $cli.FullName dist/publish/windows/cli/ -Force
 
-      - name: Zip release packages
+      - name: Install WiX (MSI installer)
+        shell: pwsh
+        run: |
+          dotnet tool install --global wix --version 5.0.2
+          "$env:USERPROFILE\.dotnet\tools" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          & "$env:USERPROFILE\.dotnet\tools\wix.exe" extension add -g WixToolset.UI.wixext/5.0.2
+
+      - name: Zip release packages and build MSI
         run: python tools/build-windows.py --zip-only
 
       - uses: actions/upload-artifact@v4
@@ -113,6 +122,7 @@ jobs:
           if-no-files-found: error
           path: |
             dist/*.zip
+            dist/*.msi
 
   publish:
     name: Publish release
