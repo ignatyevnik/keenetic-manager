@@ -175,6 +175,27 @@ python tools/build-windows.py --targets cli
 («Подробнее» → «Выполнить всё равно»). Настройки — `%APPDATA%\KeeneticManager\settings.json`, общие
 с CLI и Linux-версией.
 
+### Подпись Windows (SignPath)
+
+Для open-source подпись можно получить бесплатно через [SignPath Foundation](https://signpath.org/)
+(сертификат и ключ остаются у SignPath, в репозитории ничего не хранится).
+
+Что нужно сделать один раз:
+
+1. Зарегистрироваться в SignPath и подать заявку в SignPath Foundation (проект должен быть публичным
+   и с открытой лицензией).
+2. Установить SignPath GitHub App на репозиторий `ignatyevnik/keenetic-manager`.
+3. Создать проект `keenetic-manager`, политику подписи `release-signing` и конфигурацию артефакта
+   `windows-executables` (ZIP, внутри — один PE-артефакт с шаблоном `*.exe`). Имена можно поменять,
+   но тогда их надо поправить в [release.yml](.github/workflows/release.yml).
+4. Добавить в GitHub Secrets:
+   * `SIGNPATH_API_TOKEN` — API-токен SignPath;
+   * `SIGNPATH_ORGANIZATION_ID` — идентификатор организации из SignPath.
+
+После этого workflow `release` на тег `v*` собирает exe, отправляет их в SignPath, проверяет подпись
+через `Get-AuthenticodeSignature` и упаковывает уже подписанные файлы в zip. Если секреты не заданы,
+шаг подписи пропускается и релиз собирается неподписанным — пайплайн не падает.
+
 ## Безопасность и ограничения
 
 * Сохранённые значения (адреса, логины, пароли) в GUI по умолчанию **не показываются**: пустое поле

@@ -449,7 +449,13 @@ python tools/build-windows.py           # wpf + cli, win-x64
 Те же флаги single-file, только RID `win-x64`. `KeeneticWPF.exe` (WPF) и `keenetic-cli.exe`
 упаковываются в zip вместе с README: `keenetic-wpf-<ver>-win-x64.zip`,
 `keenetic-cli-<ver>-win-x64.zip`. Проверка — PE-магия `MZ`. Скрипт дописывает суммы Windows-файлов
-к существующему `dist/SHA256SUMS`.
+к существующему `dist/SHA256SUMS`. Есть режимы `--no-zip` (только publish, для подписи в CI) и
+`--zip-only` (упаковать уже подписанные exe).
+
+Подпись (опционально): в CI на тег `v*` exe отправляются в SignPath
+(`signpath/github-action-submit-signing-request`), подписанные файлы проверяются через
+`Get-AuthenticodeSignature` и только потом пакуются в zip. Без секретов `SIGNPATH_*` шаг
+пропускается, релиз остаётся неподписанным.
 
 ### 9.4. `.deb`
 
@@ -484,8 +490,9 @@ packaging/linux/build-all.sh            # всё, что доступно в с�
 + `SHA256SUMS`**; проверка у пользователя — `sha256sum -c SHA256SUMS`.
 
 Релиз собирается автоматически: push тега `v*` запускает `.github/workflows/release.yml` — два джоба
-(`ubuntu-latest` собирает `.deb`/tar.gz, `windows-latest` — zip), затем джоб `publish` скачивает
-артефакты, пересчитывает `SHA256SUMS`, создаёт релиз (`--generate-notes`) и прикладывает все файлы.
+(`ubuntu-latest` собирает `.deb`/tar.gz, `windows-latest` — exe, при наличии секретов подписывает их
+через SignPath, затем zip), затем джоб `publish` скачивает артефакты, пересчитывает `SHA256SUMS`,
+создаёт релиз (`--generate-notes`) и прикладывает все файлы.
 Вручную то же самое можно сделать через `gh release create`.
 
 ### 9.7. Тесты

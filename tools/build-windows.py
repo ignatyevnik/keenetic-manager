@@ -135,6 +135,8 @@ def main() -> int:
     parser.add_argument("--version", default=None, help="версия пакета (по умолчанию из csproj)")
     parser.add_argument("--targets", default="wpf,cli", help="wpf,cli (по умолчанию оба)")
     parser.add_argument("--out", default="dist", help="каталог для артефактов (по умолчанию dist)")
+    parser.add_argument("--no-zip", action="store_true", help="только publish, без zip (для подписи в CI)")
+    parser.add_argument("--zip-only", action="store_true", help="только zip из уже опубликованных файлов")
     args = parser.parse_args()
 
     targets = [target.strip() for target in args.targets.split(",") if target.strip()]
@@ -148,11 +150,18 @@ def main() -> int:
 
     artifacts: list[Path] = []
     log(f"версия: {version}")
-    for target in targets:
-        publish_dir = publish(target, version, out_root)
-        artifacts.append(build_zip(target, version, publish_dir, out_root))
 
-    update_sha256sums(artifacts, out_root)
+    for target in targets:
+        if not args.zip_only:
+            publish(target, version, out_root)
+
+    if not args.no_zip:
+        for target in targets:
+            publish_dir = out_root / "publish" / "windows" / target
+            if not (publish_dir / TARGETS[target][1]).exists():
+                raise SystemExit(f"нет {TARGETS[target][1]} в {publish_dir} — сначала запустите без --zip-only")
+            artifacts.append(build_zip(target, version, publish_dir, out_root))
+        update_sha256sums(artifacts, out_root)
 
     log("готово:")
     for artifact in artifacts:
