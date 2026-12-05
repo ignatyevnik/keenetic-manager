@@ -316,6 +316,7 @@
                         <TextBlock Text="Файл: " FontSize="14" VerticalAlignment="Center" Margin="0,0,10,0"/>
                         <ComboBox x:Name="CmbEditorFiles" Width="220" SelectionChanged="CmbEditorFiles_SelectionChanged" Margin="0,0,10,0" VerticalAlignment="Center" Height="32"/>
                         <Button Content="Обновить" Click="BtnRefreshFiles_Click" ToolTip="Обновить список"/>
+                        <CheckBox x:Name="ChkEditorAutoRefresh" Content="Автообновление логов (2 с)" Foreground="#8A93A6" VerticalAlignment="Center" Margin="10,0,0,0"/>
                     </StackPanel>
                     <WrapPanel>
                         <Button Content="Сохранить" Click="BtnSaveFile_Click" ToolTip="Сохранить файл" Background="#2E7D32"/>

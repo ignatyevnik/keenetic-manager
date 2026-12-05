@@ -21,6 +21,9 @@ public partial class MainWindow : Window
     private AppSettings _settings;
     private KeeneticService _service;
     private readonly DispatcherTimer _dashboardTimer;
+    private readonly DispatcherTimer _editorTimer;
+    private string? _editorCurrentFile;
+    private bool _editorAutoBusy;
 
     private bool _dashboardBusy;
     private bool _opkgBusy;
@@ -41,6 +44,9 @@ public partial class MainWindow : Window
 
         _dashboardTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
         _dashboardTimer.Tick += async (_, _) => await UpdateDashboardAsync();
+
+        _editorTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        _editorTimer.Tick += async (_, _) => await RefreshEditorLogAsync();
 
         LoadSettingsToUi();
         LocalIpText.Text = "Мой IP: " + KeeneticService.GetLocalIpAddress();
@@ -111,6 +117,9 @@ public partial class MainWindow : Window
 
         if (ReferenceEquals(panel, PanelDashboard)) _dashboardTimer.Start();
         else _dashboardTimer.Stop();
+
+        if (ReferenceEquals(panel, PanelEditor)) _editorTimer.Start();
+        else _editorTimer.Stop();
     }
 
     private void OnDashboardClick(object? sender, RoutedEventArgs e)
@@ -529,8 +538,13 @@ public partial class MainWindow : Window
 
     private async void OnEditorFileChanged(object? sender, SelectionChangedEventArgs e)
     {
-        if (EditorFiles.SelectedItem is not string fileName) return;
+        if (EditorFiles.SelectedItem is not string fileName)
+        {
+            _editorCurrentFile = null;
+            return;
+        }
 
+        _editorCurrentFile = fileName;
         EditorStatus.Text = $"Загрузка {fileName}…";
         EditorHint.Text = fileName;
         try
@@ -541,6 +555,29 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             EditorStatus.Text = "Ошибка: " + ex.Message;
+        }
+    }
+
+    private async Task RefreshEditorLogAsync()
+    {
+        if (!PanelEditor.IsVisible || EditorAutoRefresh.IsChecked != true || _editorAutoBusy) return;
+        if (_editorCurrentFile is null || !_editorCurrentFile.EndsWith(".log", StringComparison.OrdinalIgnoreCase)) return;
+        if (!_service.HasWebPanel) return;
+
+        _editorAutoBusy = true;
+        try
+        {
+            var content = await _service.Web.GetFileContentAsync(_editorCurrentFile);
+            if (content is not null && content != EditorContent.Text)
+                EditorContent.Text = content;
+        }
+        catch
+        {
+            // лог может быть недоступен — молча ждём следующего тика
+        }
+        finally
+        {
+            _editorAutoBusy = false;
         }
     }
 

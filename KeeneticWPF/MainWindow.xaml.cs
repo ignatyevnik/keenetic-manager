@@ -49,6 +49,9 @@ namespace KeeneticWPF
         private bool _nfqwsBusy;
         
         private DispatcherTimer _dashboardTimer = new();
+        private DispatcherTimer _editorTimer = new();
+        private string? _editorCurrentFile;
+        private bool _editorAutoBusy;
         private bool _isCheckingFirmware = false;
         private bool _appUpdateBusy;
         private bool _isUpdatingDashboard = false;
@@ -68,6 +71,9 @@ namespace KeeneticWPF
 
             _dashboardTimer.Interval = TimeSpan.FromSeconds(3);
             _dashboardTimer.Tick += async (s, e) => await UpdateDashboardAsync();
+
+            _editorTimer.Interval = TimeSpan.FromSeconds(2);
+            _editorTimer.Tick += async (s, e) => await RefreshEditorLogAsync();
 
             Loaded += MainWindow_Loaded;
         }
@@ -295,6 +301,10 @@ namespace KeeneticWPF
             PanelDevices.Visibility = Visibility.Collapsed; PanelWifi.Visibility = Visibility.Collapsed;
             
             if (panel != PanelDashboard) _dashboardTimer.Stop();
+
+            if (panel == PanelEditor) _editorTimer.Start();
+            else _editorTimer.Stop();
+
             panel.Visibility = Visibility.Visible;
         }
 
@@ -770,8 +780,9 @@ namespace KeeneticWPF
 
         private async void CmbEditorFiles_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (CmbEditorFiles.SelectedItem == null) return;
+            if (CmbEditorFiles.SelectedItem == null) { _editorCurrentFile = null; return; }
             var filename = CmbEditorFiles.SelectedItem.ToString(); if (filename == null) return;
+            _editorCurrentFile = filename;
             TxtEditorStatus.Text = $"Загрузка {filename}..."; TxtEditorContent.Text = "";
             var json = await NfqwsApiRequestAsync("filecontent", new Dictionary<string, string> { { "filename", filename } });
             try
@@ -780,6 +791,33 @@ namespace KeeneticWPF
                 if (doc.RootElement.TryGetProperty("content", out var content)) { TxtEditorContent.Text = content.GetString() ?? ""; TxtEditorStatus.Text = "Загружен."; }
                 else TxtEditorStatus.Text = $"Ошибка: {json}";
             } catch (Exception ex) { TxtEditorStatus.Text = $"Ошибка: {ex.Message}"; }
+        }
+
+        private async Task RefreshEditorLogAsync()
+        {
+            if (PanelEditor.Visibility != Visibility.Visible || ChkEditorAutoRefresh.IsChecked != true || _editorAutoBusy) return;
+            if (_editorCurrentFile == null || !_editorCurrentFile.EndsWith(".log", StringComparison.OrdinalIgnoreCase)) return;
+            if (string.IsNullOrWhiteSpace(NfqwsWebUrl)) return;
+
+            _editorAutoBusy = true;
+            try
+            {
+                var json = await NfqwsApiRequestAsync("filecontent", new Dictionary<string, string> { { "filename", _editorCurrentFile } });
+                using var doc = JsonDocument.Parse(json);
+                if (doc.RootElement.TryGetProperty("content", out var content))
+                {
+                    var text = content.GetString() ?? "";
+                    if (text != TxtEditorContent.Text) TxtEditorContent.Text = text;
+                }
+            }
+            catch
+            {
+                // лог может быть временно недоступен
+            }
+            finally
+            {
+                _editorAutoBusy = false;
+            }
         }
 
         private async void BtnSaveFile_Click(object sender, RoutedEventArgs e)
