@@ -15,7 +15,7 @@ jobs:
 
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 10.0.401
 
       - name: Build solution
         run: dotnet build KeeneticManager.slnx -c Release --nologo
@@ -28,7 +28,7 @@ jobs:
 
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 10.0.401
 
       - name: Build CLI
         run: dotnet build Keenetic.Cli/Keenetic.Cli.csproj -c Release --nologo

@@ -18,7 +18,7 @@ jobs:
 
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 10.0.401
 
       - name: Build .deb and .tar.gz
         run: python3 tools/build-linux.py --out dist
@@ -44,11 +44,17 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: |
-            10.0.x
+            10.0.401
             8.0.x
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
       - name: Build unsigned executables
-        run: python tools/build-windows.py --no-zip
+        run: |
+          python --version
+          python tools/build-windows.py --no-zip
 
       - name: Pack signing input
         shell: pwsh
