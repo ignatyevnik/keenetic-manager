@@ -12,3 +12,6 @@ settings.json
 .DS_Store
 Thumbs.db
 *.log
+
+# контрольные суммы генерируются в dist/ при сборке
+SHA256SUMS
