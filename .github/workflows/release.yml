@@ -66,8 +66,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "ci-log/${{ github.run_id }}"
-          Copy-Item build.log ci-build.log -Force
-          git add ci-build.log
+          Copy-Item build.log ci-build.txt -Force
+          git add -f ci-build.txt
           git commit -m "ci: build log for run ${{ github.run_id }}"
           git push origin "HEAD:ci-log/${{ github.run_id }}"
 
