@@ -3,6 +3,8 @@
 Приложение для управления роутерами Keenetic/Netcraze: RCI (KeeneticOS CLI), SSH-доступ в Entware,
 веб-панель `nfqws-keenetic-web`, пакеты `opkg`/`apk` и проверка/установка обновлений **nfqws2**.
 
+Подробное описание архитектуры, структуры и внутренних сценариев: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
 | Проект | Платформы | Назначение |
 |---|---|---|
 | `Keenetic.Core` | `net10.0` | Общая библиотека: настройки, SSH, RCI, пакетные менеджеры, nfqws, веб-панель |
