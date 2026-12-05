@@ -10,7 +10,7 @@
     <RootNamespace>Keenetic.Cli</RootNamespace>
     <InvariantGlobalization>true</InvariantGlobalization>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
-    <Version>1.2.0</Version>
+    <Version>1.2.1</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <AssemblyTitle>Keenetic Manager CLI</AssemblyTitle>
     <Product>Keenetic Manager</Product>

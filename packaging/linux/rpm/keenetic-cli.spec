@@ -1,5 +1,5 @@
 Name:           keenetic-cli
-Version:        1.2.0
+Version:        1.2.1
 Release:        1%{?dist}
 Summary:        Keenetic/Netcraze router CLI (RCI + Entware SSH)
 License:        Proprietary
@@ -24,5 +24,5 @@ install -m 0644 %{_sourcedir}/README.md %{buildroot}/usr/share/doc/keenetic-cli/
 /usr/share/doc/keenetic-cli/README.md
 
 %changelog
-* Wed Dec 03 2025 Keenetic Manager <noreply@example.invalid> - 1.2.0-1
+* Wed Dec 03 2025 Keenetic Manager <noreply@example.invalid> - 1.2.1-1
 - Первый пакет: CLI, проверка и установка обновлений nfqws2-keenetic

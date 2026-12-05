@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:avalonedit="http://icsharpcode.net/sharpdevelop/avalonedit"
-        Title="Keenetic Manager" Height="750" Width="1050"
+        Title="Keenetic Manager" Height="760" Width="1180" MinWidth="1000" MinHeight="640"
         Background="#1C2027" Foreground="#FFFFFF" FontFamily="Segoe UI" Icon="pack://application:,,,/icon.ico">
     
    <Window.Resources>
@@ -13,7 +13,7 @@
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Padding" Value="15,10"/> 
             <Setter Property="MinHeight" Value="38"/>
-            <!-- 🔧 Оставляем отступ справа для горизонтальных панелей (OPKG, Wi-Fi и т.д.) -->
+            <!-- Оставляем отступ справа для горизонтальных панелей (OPKG, Wi-Fi и т.д.) -->
             <Setter Property="Margin" Value="0,0,10,0"/>
             <Setter Property="FontSize" Value="14"/>
             <Setter Property="Cursor" Value="Hand"/>
@@ -22,7 +22,7 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Border Background="{TemplateBinding Background}" CornerRadius="5">
-                            <!-- 🔧 Уважаем выравнивание контента, заданное в кнопке -->
+                            <!-- Уважаем выравнивание контента, заданное в кнопке -->
                             <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" 
                                               VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
                                               Margin="{TemplateBinding Padding}"/>
@@ -114,19 +114,19 @@
             <StackPanel>
                 <TextBlock Text="Keenetic Manager" FontSize="20" FontWeight="Bold" Margin="0,0,0,25" Foreground="#309DD8" HorizontalAlignment="Center"/>
                 
-                <!-- 🔧 Для бокового меню задаем Left выравнивание, нижний отступ и растягиваем по ширине -->
-                <Button Content="📊 Дашборд" Click="BtnDashboard_Click" Background="#1F6FEB" Margin="0,0,0,8" HorizontalContentAlignment="Left" HorizontalAlignment="Stretch"/>
-                <Button Content="📱 Устройства" Click="BtnDevices_Click" Margin="0,0,0,8" HorizontalContentAlignment="Left" HorizontalAlignment="Stretch"/>
-                <Button Content="📦 Пакеты OPKG" Click="BtnOpkg_Click" Margin="0,0,0,8" HorizontalContentAlignment="Left" HorizontalAlignment="Stretch"/>
-                <Button Content="🛡️ Сервис NFQWS" Click="BtnNfqws_Click" Margin="0,0,0,8" HorizontalContentAlignment="Left" HorizontalAlignment="Stretch"/>
-                <Button Content="📝 Редактор NFQWS" Click="BtnEditor_Click" Margin="0,0,0,8" HorizontalContentAlignment="Left" HorizontalAlignment="Stretch"/>
-                <Button Content="🌐 DNS (DoT/DoH)" Click="BtnDns_Click" Margin="0,0,0,8" HorizontalContentAlignment="Left" HorizontalAlignment="Stretch"/>
-                <Button Content="💾 Диски" Click="BtnDisks_Click" Margin="0,0,0,8" HorizontalContentAlignment="Left" HorizontalAlignment="Stretch"/>
-                <Button Content="📶 Wi-Fi" Click="BtnWifi_Click" Margin="0,0,0,8" HorizontalContentAlignment="Left" HorizontalAlignment="Stretch"/>
-                <Button Content="⚙️ Прошивка" Click="BtnFirmware_Click" Margin="0,0,0,8" HorizontalContentAlignment="Left" HorizontalAlignment="Stretch"/>
+                <!-- Для бокового меню задаем Left выравнивание, нижний отступ и растягиваем по ширине -->
+                <Button Content="Дашборд" Click="BtnDashboard_Click" Background="#1F6FEB" Margin="0,0,0,8" HorizontalContentAlignment="Left" HorizontalAlignment="Stretch"/>
+                <Button Content="Устройства" Click="BtnDevices_Click" Margin="0,0,0,8" HorizontalContentAlignment="Left" HorizontalAlignment="Stretch"/>
+                <Button Content="Пакеты OPKG" Click="BtnOpkg_Click" Margin="0,0,0,8" HorizontalContentAlignment="Left" HorizontalAlignment="Stretch"/>
+                <Button Content="Сервис NFQWS" Click="BtnNfqws_Click" Margin="0,0,0,8" HorizontalContentAlignment="Left" HorizontalAlignment="Stretch"/>
+                <Button Content="Редактор NFQWS" Click="BtnEditor_Click" Margin="0,0,0,8" HorizontalContentAlignment="Left" HorizontalAlignment="Stretch"/>
+                <Button Content="DNS (DoT/DoH)" Click="BtnDns_Click" Margin="0,0,0,8" HorizontalContentAlignment="Left" HorizontalAlignment="Stretch"/>
+                <Button Content="Диски" Click="BtnDisks_Click" Margin="0,0,0,8" HorizontalContentAlignment="Left" HorizontalAlignment="Stretch"/>
+                <Button Content="Wi-Fi" Click="BtnWifi_Click" Margin="0,0,0,8" HorizontalContentAlignment="Left" HorizontalAlignment="Stretch"/>
+                <Button Content="Прошивка" Click="BtnFirmware_Click" Margin="0,0,0,8" HorizontalContentAlignment="Left" HorizontalAlignment="Stretch"/>
                 
                 <!-- Кнопка подключения чуть ниже остальных -->
-                <Button Content="🔌 Подключение" Click="BtnSettings_Click" Margin="0,20,0,0" HorizontalContentAlignment="Left" HorizontalAlignment="Stretch" Background="#2C333F"/>
+                <Button Content="Подключение" Click="BtnSettings_Click" Margin="0,20,0,0" HorizontalContentAlignment="Left" HorizontalAlignment="Stretch" Background="#2C333F"/>
                 
                 <TextBlock Text="Статус подключения:" Margin="0,30,0,5" Foreground="#8A93A6" HorizontalAlignment="Center"/>
                 <TextBlock x:Name="TxtConnStatus" Text="Ожидание..." Foreground="#FFC107" FontWeight="SemiBold" HorizontalAlignment="Center"/>
@@ -150,7 +150,7 @@
             <TextBlock x:Name="TxtHeader" Text="Дашборд" FontSize="24" FontWeight="SemiBold" Margin="0,0,0,5"/>
             <TextBlock x:Name="TxtDeviceInfo" Grid.Row="1" Text="Данные не загружены" FontSize="14" Foreground="#8A93A6" Margin="0,0,0,20"/>
 
-            <!-- 🔧 ПАНЕЛЬ ДАШБОРДА -->
+            <!-- ПАНЕЛЬ ДАШБОРДА -->
             <Grid x:Name="PanelDashboard" Grid.Row="2" Visibility="Visible">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
@@ -173,11 +173,11 @@
                     <TextBlock x:Name="TxtConnTotal" Text="Соединений: 0" FontSize="14" Foreground="#8A93A6"/>
                 </StackPanel>
 
-                <!-- 🔧 НОВЫЙ БЛОК: СЕТЬ И ПОДКЛЮЧЕНИЕ -->
+                <!-- НОВЫЙ БЛОК: СЕТЬ И ПОДКЛЮЧЕНИЕ -->
                 <StackPanel Grid.Column="1">
                     <Border Background="#15181E" Padding="15" CornerRadius="5" Margin="0,0,0,15">
                         <StackPanel>
-                            <TextBlock Text="📶 Беспроводные сети" FontSize="16" FontWeight="SemiBold" Foreground="#58A6FF" Margin="0,0,0,10"/>
+                            <TextBlock Text="Беспроводные сети" FontSize="16" FontWeight="SemiBold" Foreground="#58A6FF" Margin="0,0,0,10"/>
                             
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,5">
                                 <TextBlock Text="2.4 ГГц: " FontSize="14" Foreground="#8A93A6" Width="80"/>
@@ -193,7 +193,7 @@
 
                     <Border Background="#15181E" Padding="15" CornerRadius="5">
                         <StackPanel>
-                            <TextBlock Text="💻 Моё подключение" FontSize="16" FontWeight="SemiBold" Foreground="#58A6FF" Margin="0,0,0,10"/>
+                            <TextBlock Text="Моё подключение" FontSize="16" FontWeight="SemiBold" Foreground="#58A6FF" Margin="0,0,0,10"/>
                             
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,5">
                                 <TextBlock Text="Мой IP: " FontSize="14" Foreground="#8A93A6" Width="120"/>
@@ -207,7 +207,7 @@
                         </StackPanel>
                     </Border>
 
-                    <Button Content="🔄 Перезагрузить роутер" Click="BtnReboot_Click" Background="#D32F2F" Margin="0,20,0,0"/>
+                    <Button Content="Перезагрузить роутер" Click="BtnReboot_Click" Background="#D32F2F" Margin="0,20,0,0"/>
                 </StackPanel>
             </Grid>
 
@@ -251,7 +251,7 @@
 
                         <TextBlock Text="Пароли не отображаются. Пустое поле при сохранении оставляет прежнее значение." Foreground="#8A93A6" TextWrapping="Wrap" Margin="0,0,0,4"/>
                         
-                        <Button Content="💾 Сохранить в файл" Click="BtnSaveSettings_Click" Background="#2E7D32" Width="250" HorizontalAlignment="Left" Margin="0,20,0,0"/>
+                        <Button Content="Сохранить в файл" Click="BtnSaveSettings_Click" Background="#2E7D32" Width="250" HorizontalAlignment="Left" Margin="0,20,0,0"/>
                         <TextBlock x:Name="TxtSettingsStatus" Foreground="#58A6FF" Margin="0,10,0,0"/>
                     </StackPanel>
                 </ScrollViewer>
@@ -291,13 +291,13 @@
                         <TextBlock x:Name="TxtNfqwsPm" Text="менеджер пакетов: —" FontSize="13" Foreground="#8A93A6" VerticalAlignment="Center" Margin="15,0,0,0"/>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                        <Button Content="▶ Запустить" Click="BtnStartNfqws_Click" Background="#2E7D32"/>
-                        <Button Content="⏹ Остановить" Click="BtnStopNfqws_Click" Background="#D32F2F"/>
-                        <Button Content="🔄 Перезапустить" Click="BtnRestartNfqws_Click"/>
+                        <Button Content="Запустить" Click="BtnStartNfqws_Click" Background="#2E7D32"/>
+                        <Button Content="Остановить" Click="BtnStopNfqws_Click" Background="#D32F2F"/>
+                        <Button Content="Перезапустить" Click="BtnRestartNfqws_Click"/>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                        <Button x:Name="BtnNfqwsCheck" Content="🔍 Проверить обновления" Click="BtnCheckNfqwsUpdates_Click" Background="#1F6FEB"/>
-                        <Button x:Name="BtnNfqwsUpdate" Content="⬆ Установить обновление" Click="BtnUpdateNfqws_Click" Background="#2E7D32" IsEnabled="False"/>
+                        <Button x:Name="BtnNfqwsCheck" Content="Проверить обновления" Click="BtnCheckNfqwsUpdates_Click" Background="#1F6FEB"/>
+                        <Button x:Name="BtnNfqwsUpdate" Content="Установить обновление" Click="BtnUpdateNfqws_Click" Background="#2E7D32" IsEnabled="False"/>
                     </StackPanel>
                     <TextBlock x:Name="TxtNfqwsUpdate" Foreground="#8A93A6" TextWrapping="Wrap" Margin="0,0,0,5"/>
                     <TextBlock x:Name="TxtNfqwsStatus" Foreground="#8A93A6"/>
@@ -311,17 +311,19 @@
 
             <Grid x:Name="PanelEditor" Visibility="Collapsed" Grid.Row="2">
                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                <StackPanel Orientation="Horizontal" Margin="0,0,0,15">
-                    <TextBlock Text="Файл: " FontSize="14" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                    <ComboBox x:Name="CmbEditorFiles" Width="180" SelectionChanged="CmbEditorFiles_SelectionChanged" Margin="0,0,10,0" VerticalAlignment="Center" Height="32"/>
-                    
-                    <Button Content="🔄" Click="BtnRefreshFiles_Click" ToolTip="Обновить список" MinWidth="40" Width="40"/>
-                    <Button Content="💾" Click="BtnSaveFile_Click" ToolTip="Сохранить файл" MinWidth="40" Width="40" Background="#2E7D32"/>
-                    <Button Content="➕" Click="BtnCreateFile_Click" ToolTip="Создать файл" MinWidth="40" Width="40" Background="#1F6FEB"/>
-                    <Button Content="🗑" Click="BtnDeleteFile_Click" ToolTip="Удалить файл" MinWidth="40" Width="40" Background="#D32F2F"/>
-                    
-                    <Button Content="📦 Экспорт в ZIP" Click="BtnExportZip_Click" Background="#1F6FEB" Margin="10,0,10,0"/>
-                    <Button Content="📂 Импорт из ZIP" Click="BtnImportZip_Click" />
+                <StackPanel Margin="0,0,0,15">
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                        <TextBlock Text="Файл: " FontSize="14" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        <ComboBox x:Name="CmbEditorFiles" Width="220" SelectionChanged="CmbEditorFiles_SelectionChanged" Margin="0,0,10,0" VerticalAlignment="Center" Height="32"/>
+                        <Button Content="Обновить" Click="BtnRefreshFiles_Click" ToolTip="Обновить список"/>
+                    </StackPanel>
+                    <WrapPanel>
+                        <Button Content="Сохранить" Click="BtnSaveFile_Click" ToolTip="Сохранить файл" Background="#2E7D32"/>
+                        <Button Content="Создать" Click="BtnCreateFile_Click" ToolTip="Создать файл" Background="#1F6FEB"/>
+                        <Button Content="Удалить" Click="BtnDeleteFile_Click" ToolTip="Удалить файл" Background="#D32F2F"/>
+                        <Button Content="Экспорт в ZIP" Click="BtnExportZip_Click" Background="#1F6FEB" Margin="10,0,10,0"/>
+                        <Button Content="Импорт из ZIP" Click="BtnImportZip_Click"/>
+                    </WrapPanel>
                 </StackPanel>
                 <Border Grid.Row="1" BorderBrush="#30363D" BorderThickness="1">
                     <avalonedit:TextEditor x:Name="TxtEditorContent" ShowLineNumbers="True" FontFamily="Consolas" FontSize="14" Background="#0D1117" Foreground="#E6EDF3" SyntaxHighlighting="INI"/>
@@ -340,7 +342,7 @@
                                 <DataTemplate>
                                     <Border Background="#1E232B" BorderBrush="#30363D" BorderThickness="1" CornerRadius="8" Padding="15" Margin="0,0,15,15" Width="220">
                                         <StackPanel>
-                                            <TextBlock Text="🌐 DNS Сервер" FontSize="12" Foreground="#8A93A6" Margin="0,0,0,5"/>
+                                            <TextBlock Text="DNS Сервер" FontSize="12" Foreground="#8A93A6" Margin="0,0,0,5"/>
                                             <TextBlock Text="{Binding Address}" FontSize="18" FontWeight="Bold" Foreground="#58A6FF" Margin="0,0,0,5"/>
                                             <TextBlock Text="{Binding Sni, StringFormat='SNI: {0}'}" FontSize="12" Foreground="#8A93A6" TextTrimming="CharacterEllipsis"/>
                                         </StackPanel>
@@ -375,7 +377,7 @@
 
             <Grid x:Name="PanelDisks" Visibility="Collapsed" Grid.Row="2">
                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                <Button Content="🔄 Обновить информацию" Click="BtnRefreshDisks_Click" HorizontalAlignment="Left" Margin="0,0,0,15" Background="#1F6FEB"/>
+                <Button Content="Обновить информацию" Click="BtnRefreshDisks_Click" HorizontalAlignment="Left" Margin="0,0,0,15" Background="#1F6FEB"/>
                 <DataGrid x:Name="GridDisks" Grid.Row="1">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="Устройство" Binding="{Binding Name}" Width="220"/>
@@ -397,8 +399,8 @@
                     <ComboBox x:Name="CmbFwChannel" Width="200" HorizontalAlignment="Left" Margin="0,0,0,20" Height="32">
                         <ComboBoxItem Content="stable (Стабильный)" IsSelected="True"/><ComboBoxItem Content="preview (Предварительный)"/><ComboBoxItem Content="draft (Тестовый)"/>
                     </ComboBox>
-                    <Button Content="🔍 Проверить обновления" Click="BtnCheckFirmware_Click" Background="#1F6FEB" Width="220" HorizontalAlignment="Left" Margin="0,0,0,10"/>
-                    <Button x:Name="BtnInstallFirmware" Content="🚀 Установить обновление" Click="BtnInstallFirmware_Click" Background="#2E7D32" Width="220" HorizontalAlignment="Left" IsEnabled="False"/>
+                    <Button Content="Проверить обновления" Click="BtnCheckFirmware_Click" Background="#1F6FEB" Width="220" HorizontalAlignment="Left" Margin="0,0,0,10"/>
+                    <Button x:Name="BtnInstallFirmware" Content="Установить обновление" Click="BtnInstallFirmware_Click" Background="#2E7D32" Width="220" HorizontalAlignment="Left" IsEnabled="False"/>
                     <TextBlock x:Name="TxtFirmwareStatus" Text="Готов к проверке." Foreground="#8A93A6" TextWrapping="Wrap" Margin="0,15,0,0"/>
                 </StackPanel>
                 <Grid Grid.Column="1">
@@ -409,7 +411,7 @@
             </Grid>
             <Grid x:Name="PanelDevices" Visibility="Collapsed" Grid.Row="2">
                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                <Button Content="🔄 Обновить список устройств" Click="BtnRefreshDevices_Click" HorizontalAlignment="Left" Margin="0,0,0,15" Background="#1F6FEB"/>
+                <Button Content="Обновить список устройств" Click="BtnRefreshDevices_Click" HorizontalAlignment="Left" Margin="0,0,0,15" Background="#1F6FEB"/>
                 <DataGrid x:Name="GridDevices" Grid.Row="1">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="Имя (Hostname)" Binding="{Binding Hostname}" Width="200"/>
@@ -429,7 +431,7 @@
                 <!-- 2.4 ГГц -->
                 <Border Grid.Column="0" Background="#15181E" Padding="20" CornerRadius="5" Margin="0,0,10,0">
                     <StackPanel>
-                        <TextBlock Text="📶 Сеть 2.4 ГГц" FontSize="18" FontWeight="SemiBold" Foreground="#58A6FF" Margin="0,0,0,15"/>
+                        <TextBlock Text="Сеть 2.4 ГГц" FontSize="18" FontWeight="SemiBold" Foreground="#58A6FF" Margin="0,0,0,15"/>
                         
                         <TextBlock Text="Имя сети (SSID):" Foreground="#8A93A6"/>
                         <TextBox x:Name="TxtWifiSsid2G" Width="250" HorizontalAlignment="Left"/>
@@ -438,8 +440,8 @@
                         <PasswordBox x:Name="PwdWifi2G" Width="250" HorizontalAlignment="Left"/>
 
                         <StackPanel Orientation="Horizontal" Margin="0,10,0,20">
-                            <Button Content="💾 Применить" Click="BtnSaveWifi2G_Click" Background="#2E7D32" Width="150"/>
-                            <Button Content="🔄 Вкл/Выкл" Click="BtnToggleWifi2G_Click" Background="#FFC107" Foreground="Black" Width="150"/>
+                            <Button Content="Применить" Click="BtnSaveWifi2G_Click" Background="#2E7D32" Width="150"/>
+                            <Button Content="Вкл/Выкл" Click="BtnToggleWifi2G_Click" Background="#FFC107" Foreground="Black" Width="150"/>
                         </StackPanel>
                         <TextBlock x:Name="TxtWifiStatus2G" Foreground="#8A93A6" TextWrapping="Wrap"/>
                     </StackPanel>
@@ -448,7 +450,7 @@
                 <!-- 5 ГГц -->
                 <Border Grid.Column="1" Background="#15181E" Padding="20" CornerRadius="5" Margin="10,0,0,0">
                     <StackPanel>
-                        <TextBlock Text="📶 Сеть 5 ГГц" FontSize="18" FontWeight="SemiBold" Foreground="#58A6FF" Margin="0,0,0,15"/>
+                        <TextBlock Text="Сеть 5 ГГц" FontSize="18" FontWeight="SemiBold" Foreground="#58A6FF" Margin="0,0,0,15"/>
                         
                         <TextBlock Text="Имя сети (SSID):" Foreground="#8A93A6"/>
                         <TextBox x:Name="TxtWifiSsid5G" Width="250" HorizontalAlignment="Left"/>
@@ -457,8 +459,8 @@
                         <PasswordBox x:Name="PwdWifi5G" Width="250" HorizontalAlignment="Left"/>
 
                         <StackPanel Orientation="Horizontal" Margin="0,10,0,20">
-                            <Button Content="💾 Применить" Click="BtnSaveWifi5G_Click" Background="#2E7D32" Width="150"/>
-                            <Button Content="🔄 Вкл/Выкл" Click="BtnToggleWifi5G_Click" Background="#FFC107" Foreground="Black" Width="150"/>
+                            <Button Content="Применить" Click="BtnSaveWifi5G_Click" Background="#2E7D32" Width="150"/>
+                            <Button Content="Вкл/Выкл" Click="BtnToggleWifi5G_Click" Background="#FFC107" Foreground="Black" Width="150"/>
                         </StackPanel>
                         <TextBlock x:Name="TxtWifiStatus5G" Foreground="#8A93A6" TextWrapping="Wrap"/>
                     </StackPanel>

@@ -1155,13 +1155,13 @@ namespace KeeneticWPF
                     var currentVersion = local.TryGetProperty("version", out var currentElement) ? currentElement.GetString() : "";
                     if (newVersion != currentVersion && !string.IsNullOrEmpty(newVersion))
                     {
-                        TxtFirmwareStatus.Text = $"✅ Доступно обновление: {newVersion} (установлено {currentVersion})";
+                        TxtFirmwareStatus.Text = $"Доступно обновление: {newVersion} (установлено {currentVersion})";
                         TxtFirmwareStatus.Foreground = Brushes.LightGreen;
                         BtnInstallFirmware.IsEnabled = true;
                     }
                     else
                     {
-                        TxtFirmwareStatus.Text = "ℹ️ Обновлений нет.";
+                        TxtFirmwareStatus.Text = "Обновлений нет.";
                         TxtFirmwareStatus.Foreground = Brushes.LightGreen;
                     }
                 }
