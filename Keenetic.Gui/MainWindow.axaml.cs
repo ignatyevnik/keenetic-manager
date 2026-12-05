@@ -1,7 +1,9 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO.Compression;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -47,6 +49,9 @@ public partial class MainWindow : Window
 
         _editorTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
         _editorTimer.Tick += async (_, _) => await RefreshEditorLogAsync();
+
+        EditorType.SelectedIndex = 0;
+        EditorType.SelectionChanged += OnEditorTypeChanged;
 
         LoadSettingsToUi();
         LocalIpText.Text = "Мой IP: " + KeeneticService.GetLocalIpAddress();
@@ -524,14 +529,23 @@ public partial class MainWindow : Window
         EditorStatus.Text = "Загрузка файлов…";
         try
         {
-            var files = await _service.Web.GetFileNamesAsync();
+            var type = (EditorType.SelectedItem as ComboBoxItem)?.Content as string;
+            var selected = EditorFiles.SelectedItem as string;
+            var files = await _service.Web.GetFileNamesAsync(type is null or "все" ? null : type);
             EditorFiles.ItemsSource = files;
+            if (selected != null && files.Contains(selected))
+                EditorFiles.SelectedItem = selected;
             EditorStatus.Text = $"Файлов: {files.Count}.";
         }
         catch (Exception ex)
         {
             EditorStatus.Text = "Ошибка: " + ex.Message;
         }
+    }
+
+    private async void OnEditorTypeChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (PanelEditor.IsVisible) await LoadEditorFileListAsync();
     }
 
     private async void OnEditorRefreshClick(object? sender, RoutedEventArgs e) => await LoadEditorFileListAsync();
@@ -556,6 +570,218 @@ public partial class MainWindow : Window
         {
             EditorStatus.Text = "Ошибка: " + ex.Message;
         }
+    }
+
+    private void OnConfigFormClick(object? sender, RoutedEventArgs e)
+    {
+        if (EditorFiles.SelectedItem is not string fileName ||
+            !fileName.EndsWith(".conf", StringComparison.OrdinalIgnoreCase))
+        {
+            EditorStatus.Text = "Выберите файл конфигурации (.conf).";
+            return;
+        }
+
+        ShowConfigForm(fileName, EditorContent.Text ?? "");
+    }
+
+    private void ShowConfigForm(string fileName, string source)
+    {
+        NfqwsConfigDocument document;
+        try
+        {
+            document = NfqwsConfigDocument.Parse(source);
+        }
+        catch (Exception ex)
+        {
+            EditorStatus.Text = "Не удалось разобрать конфиг: " + ex.Message;
+            return;
+        }
+
+        var values = document.Values.Clone();
+        var catalog = StrategyCatalog.Load();
+        var getters = new Dictionary<string, Func<string>>(StringComparer.Ordinal);
+        var setters = new Dictionary<string, Action<string>>(StringComparer.Ordinal);
+
+        var window = new Window
+        {
+            Title = "Форма конфигурации: " + fileName,
+            Width = 940,
+            Height = 860,
+            Background = new SolidColorBrush(Color.Parse("#1C2027")),
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+        };
+
+        var content = new StackPanel { Margin = new Thickness(20), Spacing = 2 };
+
+        var presetNames = new List<string> { "— не менять —" };
+        presetNames.AddRange(catalog.Presets.Select(preset => preset.Name));
+        var presetBox = new ComboBox { Width = 300, ItemsSource = presetNames, SelectedIndex = 0 };
+        var applyPreset = new Button { Content = "Применить пресет", Width = 170, Margin = new Thickness(10, 0, 0, 0) };
+        var presetRow = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 8,
+            Margin = new Thickness(0, 0, 0, 12),
+        };
+        presetRow.Children.Add(presetBox);
+        presetRow.Children.Add(applyPreset);
+        content.Children.Add(presetRow);
+
+        foreach (var field in NfqwsConfigSchema.Fields)
+        {
+            content.Children.Add(new TextBlock
+            {
+                Text = field.Label,
+                Foreground = new SolidColorBrush(Color.Parse("#8A93A6")),
+                Margin = new Thickness(0, 8, 0, 4),
+            });
+
+            switch (field.Kind)
+            {
+                case NfqwsFieldKind.Multiline:
+                {
+                    var box = new TextBox
+                    {
+                        Text = values.Get(field.Key),
+                        AcceptsReturn = true,
+                        Height = 92,
+                        TextWrapping = TextWrapping.NoWrap,
+                        Background = new SolidColorBrush(Color.Parse("#0D1117")),
+                        Foreground = Brushes.White,
+                        FontFamily = new FontFamily("Consolas"),
+                        Padding = new Thickness(6),
+                    };
+                    ScrollViewer.SetVerticalScrollBarVisibility(box, ScrollBarVisibility.Auto);
+                    ScrollViewer.SetHorizontalScrollBarVisibility(box, ScrollBarVisibility.Auto);
+                    content.Children.Add(box);
+                    getters[field.Key] = () => box.Text ?? "";
+                    setters[field.Key] = value => box.Text = value;
+                    break;
+                }
+                case NfqwsFieldKind.Boolean:
+                {
+                    var check = new CheckBox
+                    {
+                        IsChecked = NfqwsConfigValues.IsTrue(values.Get(field.Key)),
+                        Foreground = Brushes.White,
+                    };
+                    content.Children.Add(check);
+                    getters[field.Key] = () => check.IsChecked == true ? "1" : "0";
+                    setters[field.Key] = value => check.IsChecked = NfqwsConfigValues.IsTrue(value);
+                    break;
+                }
+                case NfqwsFieldKind.ExtraArgsMode:
+                {
+                    var combo = new ComboBox
+                    {
+                        Width = 220,
+                        ItemsSource = new[] { "MODE_AUTO", "MODE_LIST", "MODE_ALL" },
+                        SelectedItem = values.ExtraArgsText,
+                    };
+                    content.Children.Add(combo);
+                    getters[field.Key] = () => combo.SelectedItem as string ?? "MODE_AUTO";
+                    setters[field.Key] = value => combo.SelectedItem = value;
+                    break;
+                }
+                default:
+                {
+                    var box = new TextBox
+                    {
+                        Text = values.Get(field.Key),
+                        Background = new SolidColorBrush(Color.Parse("#0D1117")),
+                        Foreground = Brushes.White,
+                        Padding = new Thickness(6),
+                    };
+                    content.Children.Add(box);
+                    getters[field.Key] = () => box.Text ?? "";
+                    setters[field.Key] = value => box.Text = value;
+                    break;
+                }
+            }
+        }
+
+        applyPreset.Click += (_, _) =>
+        {
+            if (presetBox.SelectedItem is not string presetName) return;
+            var preset = catalog.Presets.FirstOrDefault(candidate => candidate.Name == presetName);
+            if (preset is null) return;
+
+            foreach (var key in NfqwsConfigSchema.StrategyKeys)
+            {
+                if (preset.Args.ContainsKey(key))
+                    values = StrategyCatalog.ApplyPreset(values, key, preset);
+            }
+
+            foreach (var field in NfqwsConfigSchema.Fields)
+            {
+                if (setters.TryGetValue(field.Key, out var setter))
+                    setter(values.Get(field.Key));
+            }
+
+            presetBox.SelectedIndex = 0;
+        };
+
+        var save = new Button
+        {
+            Content = "Сохранить в конфиг",
+            Width = 190,
+            Background = new SolidColorBrush(Color.Parse("#2E7D32")),
+            Foreground = Brushes.White,
+        };
+        var cancel = new Button { Content = "Отмена", Width = 120, Margin = new Thickness(10, 0, 0, 0) };
+
+        save.Click += async (_, _) =>
+        {
+            foreach (var field in NfqwsConfigSchema.Fields)
+            {
+                if (getters.TryGetValue(field.Key, out var getter))
+                    values.Set(field.Key, getter());
+            }
+
+            if (StrategyCatalog.ExceedsPortLimit(values.TcpPorts) || StrategyCatalog.ExceedsPortLimit(values.UdpPorts))
+            {
+                EditorStatus.Text = "Слишком много портов: xt_multiport поддерживает 15 слотов (диапазон = 2).";
+                return;
+            }
+
+            var formatted = document.Format(values);
+            if (!await _service.Web.SaveFileAsync(fileName, formatted))
+            {
+                EditorStatus.Text = "Не удалось сохранить конфиг.";
+                return;
+            }
+
+            EditorContent.Text = formatted;
+            await _service.EnsureStrategyListsAsync(formatted);
+            EditorStatus.Text = "Конфиг сохранён через форму.";
+            window.Close();
+        };
+        cancel.Click += (_, _) => window.Close();
+
+        var buttons = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 10,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Margin = new Thickness(0, 16, 0, 0),
+        };
+        buttons.Children.Add(save);
+        buttons.Children.Add(cancel);
+
+        var grid = new Grid
+        {
+            RowDefinitions = new RowDefinitions("*,Auto"),
+        };
+        grid.Children.Add(new ScrollViewer
+        {
+            Content = content,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+        });
+        Grid.SetRow(buttons, 1);
+        grid.Children.Add(buttons);
+        window.Content = grid;
+
+        _ = window.ShowDialog(this);
     }
 
     private async Task RefreshEditorLogAsync()

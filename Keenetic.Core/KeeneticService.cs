@@ -211,6 +211,26 @@ public sealed class KeeneticService : IDisposable
         return result.Combined;
     }
 
+    /// <summary>Догружает на роутер списки ipset, на которые ссылается конфиг стратегии.</summary>
+    public async Task<int> EnsureStrategyListsAsync(string configText, CancellationToken cancellationToken = default)
+    {
+        if (!HasWebPanel) return 0;
+
+        var web = Web;
+        var existing = await web.GetFileNamesAsync(cancellationToken: cancellationToken);
+        var installed = 0;
+
+        foreach (var name in StrategyResources.ReferencedLists(configText))
+        {
+            if (existing.Contains(name, StringComparer.Ordinal)) continue;
+            var content = StrategyResources.ReadList(name);
+            if (content is null) continue;
+            if (await web.SaveFileAsync(name, content, cancellationToken)) installed++;
+        }
+
+        return installed;
+    }
+
     public async Task<string> NfqwsActionAsync(string action, CancellationToken cancellationToken = default)
     {
         var installation = await DetectNfqwsAsync(cancellationToken: cancellationToken)

@@ -223,8 +223,17 @@
           <StackPanel Orientation="Horizontal" Spacing="8">
             <TextBlock Text="Файл:" VerticalAlignment="Center"/>
             <ComboBox x:Name="EditorFiles" Width="200" SelectionChanged="OnEditorFileChanged"/>
+            <TextBlock Text="Тип:" VerticalAlignment="Center"/>
+            <ComboBox x:Name="EditorType" Width="110">
+              <ComboBoxItem Content="все"/>
+              <ComboBoxItem Content="conf"/>
+              <ComboBoxItem Content="list"/>
+              <ComboBoxItem Content="log"/>
+              <ComboBoxItem Content="lua"/>
+            </ComboBox>
             <Button Content="Обновить" Click="OnEditorRefreshClick"/>
             <CheckBox x:Name="EditorAutoRefresh" Content="Автообновление логов (2 с)" VerticalAlignment="Center" Margin="6,0,0,0"/>
+            <Button Content="Форма…" Click="OnConfigFormClick"/>
             <Button Content="Сохранить" Click="OnEditorSaveClick" Background="#2E7D32"/>
             <Button Content="Создать" Click="OnEditorCreateClick" Background="#1F6FEB"/>
             <Button Content="Удалить" Click="OnEditorDeleteClick" Background="#D32F2F"/>

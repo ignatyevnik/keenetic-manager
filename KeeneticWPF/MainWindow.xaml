@@ -315,8 +315,17 @@
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                         <TextBlock Text="Файл: " FontSize="14" VerticalAlignment="Center" Margin="0,0,10,0"/>
                         <ComboBox x:Name="CmbEditorFiles" Width="220" SelectionChanged="CmbEditorFiles_SelectionChanged" Margin="0,0,10,0" VerticalAlignment="Center" Height="32"/>
-                        <Button Content="Обновить" Click="BtnRefreshFiles_Click" ToolTip="Обновить список"/>
+                        <TextBlock Text="Тип: " FontSize="14" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <ComboBox x:Name="CmbEditorType" Width="110" VerticalAlignment="Center" Height="32">
+                            <ComboBoxItem Content="все"/>
+                            <ComboBoxItem Content="conf"/>
+                            <ComboBoxItem Content="list"/>
+                            <ComboBoxItem Content="log"/>
+                            <ComboBoxItem Content="lua"/>
+                        </ComboBox>
+                        <Button Content="Обновить" Click="BtnRefreshFiles_Click" ToolTip="Обновить список" Margin="10,0,0,0"/>
                         <CheckBox x:Name="ChkEditorAutoRefresh" Content="Автообновление логов (2 с)" Foreground="#8A93A6" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                        <Button Content="Форма…" Click="BtnConfigForm_Click" Margin="10,0,0,0" ToolTip="Редактировать nfqws2.conf как форму"/>
                     </StackPanel>
                     <WrapPanel>
                         <Button Content="Сохранить" Click="BtnSaveFile_Click" ToolTip="Сохранить файл" Background="#2E7D32"/>

@@ -1,7 +1,7 @@
 # PKGBUILD для Arch Linux / Manjaro.
 # Сборка: ./build-pacman.sh (копирует бинарник и README рядом с PKGBUILD).
 pkgname=keenetic-cli
-pkgver=1.3.0
+pkgver=1.4.0
 pkgrel=1
 pkgdesc='Keenetic/Netcraze router CLI (RCI + Entware SSH)'
 arch=('x86_64' 'aarch64')

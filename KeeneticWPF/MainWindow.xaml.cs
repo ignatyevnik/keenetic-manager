@@ -75,6 +75,9 @@ namespace KeeneticWPF
             _editorTimer.Interval = TimeSpan.FromSeconds(2);
             _editorTimer.Tick += async (s, e) => await RefreshEditorLogAsync();
 
+            CmbEditorType.SelectedIndex = 0;
+            CmbEditorType.SelectionChanged += CmbEditorType_SelectionChanged;
+
             Loaded += MainWindow_Loaded;
         }
 
@@ -762,8 +765,12 @@ namespace KeeneticWPF
         // ================= РЕДАКТОР NFQWS & ZIP =================
         private async Task LoadFileListAsync()
         {
+            var type = (CmbEditorType.SelectedItem as ComboBoxItem)?.Content as string;
+            var selected = CmbEditorFiles.SelectedItem as string;
+
             TxtEditorStatus.Text = "Загрузка файлов..."; CmbEditorFiles.Items.Clear();
-            var json = await NfqwsApiRequestAsync("filenames");
+            var extra = type is null or "все" ? null : new Dictionary<string, string> { ["type"] = type };
+            var json = await NfqwsApiRequestAsync("filenames", extra);
             try
             {
                 using var doc = JsonDocument.Parse(json);
@@ -771,9 +778,16 @@ namespace KeeneticWPF
                 {
                     foreach (var file in files.EnumerateArray()) CmbEditorFiles.Items.Add(file.GetString());
                     TxtEditorStatus.Text = $"Файлов: {CmbEditorFiles.Items.Count}.";
+                    if (selected != null && CmbEditorFiles.Items.Contains(selected))
+                        CmbEditorFiles.SelectedItem = selected;
                 }
                 else TxtEditorStatus.Text = $"Ошибка: {json}";
             } catch (Exception ex) { TxtEditorStatus.Text = $"Ошибка: {ex.Message}"; }
+        }
+
+        private async void CmbEditorType_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (PanelEditor.Visibility == Visibility.Visible) await LoadFileListAsync();
         }
 
         private async void BtnRefreshFiles_Click(object sender, RoutedEventArgs e) => await LoadFileListAsync();
@@ -817,6 +831,239 @@ namespace KeeneticWPF
             finally
             {
                 _editorAutoBusy = false;
+            }
+        }
+
+        private void BtnConfigForm_Click(object sender, RoutedEventArgs e)
+        {
+            if (CmbEditorFiles.SelectedItem is not string fileName ||
+                !fileName.EndsWith(".conf", StringComparison.OrdinalIgnoreCase))
+            {
+                TxtEditorStatus.Text = "Выберите файл конфигурации (.conf).";
+                return;
+            }
+
+            ShowConfigForm(fileName, TxtEditorContent.Text ?? "");
+        }
+
+        private void ShowConfigForm(string fileName, string source)
+        {
+            NfqwsConfigDocument document;
+            try
+            {
+                document = NfqwsConfigDocument.Parse(source);
+            }
+            catch (Exception ex)
+            {
+                TxtEditorStatus.Text = "Не удалось разобрать конфиг: " + ex.Message;
+                return;
+            }
+
+            var values = document.Values.Clone();
+            var catalog = StrategyCatalog.Load();
+            var getters = new Dictionary<string, Func<string>>(StringComparer.Ordinal);
+            var setters = new Dictionary<string, Action<string>>(StringComparer.Ordinal);
+            var accent = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#8A93A6"));
+            var fieldBackground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#0D1117"));
+            var fieldBorder = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#30363D"));
+
+            var window = new Window
+            {
+                Title = "Форма конфигурации: " + fileName,
+                Width = 940,
+                Height = 860,
+                Owner = this,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#1C2027")),
+            };
+
+            var content = new StackPanel { Margin = new Thickness(20) };
+
+            var presetNames = new List<string> { "— не менять —" };
+            presetNames.AddRange(catalog.Presets.Select(preset => preset.Name));
+            var presetBox = new ComboBox { Width = 300, ItemsSource = presetNames, SelectedIndex = 0 };
+            var applyPreset = new Button { Content = "Применить пресет", Width = 170, Margin = new Thickness(10, 0, 0, 0) };
+            var presetRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 12) };
+            presetRow.Children.Add(presetBox);
+            presetRow.Children.Add(applyPreset);
+            content.Children.Add(presetRow);
+
+            foreach (var field in NfqwsConfigSchema.Fields)
+            {
+                content.Children.Add(new TextBlock
+                {
+                    Text = field.Label,
+                    Foreground = accent,
+                    Margin = new Thickness(0, 8, 0, 4),
+                });
+
+                switch (field.Kind)
+                {
+                    case NfqwsFieldKind.Multiline:
+                    {
+                        var box = new TextBox
+                        {
+                            Text = values.Get(field.Key),
+                            AcceptsReturn = true,
+                            Height = 92,
+                            TextWrapping = TextWrapping.NoWrap,
+                            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+                            Background = fieldBackground,
+                            BorderBrush = fieldBorder,
+                            Foreground = Brushes.White,
+                            FontFamily = new FontFamily("Consolas"),
+                            Padding = new Thickness(6),
+                        };
+                        content.Children.Add(box);
+                        getters[field.Key] = () => box.Text;
+                        setters[field.Key] = value => box.Text = value;
+                        break;
+                    }
+                    case NfqwsFieldKind.Boolean:
+                    {
+                        var check = new CheckBox
+                        {
+                            IsChecked = NfqwsConfigValues.IsTrue(values.Get(field.Key)),
+                            Foreground = Brushes.White,
+                        };
+                        content.Children.Add(check);
+                        getters[field.Key] = () => check.IsChecked == true ? "1" : "0";
+                        setters[field.Key] = value => check.IsChecked = NfqwsConfigValues.IsTrue(value);
+                        break;
+                    }
+                    case NfqwsFieldKind.ExtraArgsMode:
+                    {
+                        var combo = new ComboBox
+                        {
+                            Width = 220,
+                            ItemsSource = new[] { "MODE_AUTO", "MODE_LIST", "MODE_ALL" },
+                            SelectedItem = values.ExtraArgsText,
+                        };
+                        content.Children.Add(combo);
+                        getters[field.Key] = () => combo.SelectedItem as string ?? "MODE_AUTO";
+                        setters[field.Key] = value => combo.SelectedItem = value;
+                        break;
+                    }
+                    default:
+                    {
+                        var box = new TextBox
+                        {
+                            Text = values.Get(field.Key),
+                            Background = fieldBackground,
+                            BorderBrush = fieldBorder,
+                            Foreground = Brushes.White,
+                            Padding = new Thickness(6),
+                        };
+                        content.Children.Add(box);
+                        getters[field.Key] = () => box.Text;
+                        setters[field.Key] = value => box.Text = value;
+                        break;
+                    }
+                }
+            }
+
+            applyPreset.Click += (_, _) =>
+            {
+                if (presetBox.SelectedItem is not string presetName) return;
+                var preset = catalog.Presets.FirstOrDefault(candidate => candidate.Name == presetName);
+                if (preset is null) return;
+
+                foreach (var key in NfqwsConfigSchema.StrategyKeys)
+                {
+                    if (preset.Args.ContainsKey(key))
+                        values = StrategyCatalog.ApplyPreset(values, key, preset);
+                }
+
+                foreach (var field in NfqwsConfigSchema.Fields)
+                {
+                    if (setters.TryGetValue(field.Key, out var setter))
+                        setter(values.Get(field.Key));
+                }
+
+                presetBox.SelectedIndex = 0;
+            };
+
+            var save = new Button
+            {
+                Content = "Сохранить в конфиг",
+                Width = 190,
+                Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#2E7D32")),
+                Foreground = Brushes.White,
+            };
+            var cancel = new Button { Content = "Отмена", Width = 120, Margin = new Thickness(10, 0, 0, 0) };
+
+            save.Click += async (_, _) =>
+            {
+                foreach (var field in NfqwsConfigSchema.Fields)
+                {
+                    if (getters.TryGetValue(field.Key, out var getter))
+                        values.Set(field.Key, getter());
+                }
+
+                if (StrategyCatalog.ExceedsPortLimit(values.TcpPorts) || StrategyCatalog.ExceedsPortLimit(values.UdpPorts))
+                {
+                    MessageBox.Show(
+                        "Слишком много портов: xt_multiport поддерживает 15 слотов,\nдиапазон вида 1000:2000 занимает 2 слота.",
+                        "Проверка портов", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+
+                var formatted = document.Format(values);
+                var json = await NfqwsApiRequestAsync("filesave",
+                    new Dictionary<string, string> { { "filename", fileName }, { "content", formatted } });
+
+                if (!json.Contains("\"status\":0"))
+                {
+                    TxtEditorStatus.Text = "Ошибка сохранения: " + json;
+                    return;
+                }
+
+                TxtEditorContent.Text = formatted;
+                await InstallStrategyListsAsync(formatted);
+                TxtEditorStatus.Text = "Конфиг сохранён через форму.";
+                window.Close();
+            };
+            cancel.Click += (_, _) => window.Close();
+
+            var buttons = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                HorizontalAlignment = HorizontalAlignment.Left,
+                Margin = new Thickness(0, 16, 0, 0),
+            };
+            buttons.Children.Add(save);
+            buttons.Children.Add(cancel);
+
+            var grid = new Grid();
+            grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            grid.Children.Add(new ScrollViewer { Content = content, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+            Grid.SetRow(buttons, 1);
+            grid.Children.Add(buttons);
+            window.Content = grid;
+
+            window.ShowDialog();
+        }
+
+        private async Task InstallStrategyListsAsync(string config)
+        {
+            if (string.IsNullOrWhiteSpace(NfqwsWebUrl)) return;
+            try
+            {
+                using var web = new NfqwsWebClient(CurrentSettings());
+                var existing = await web.GetFileNamesAsync();
+                foreach (var name in StrategyResources.ReferencedLists(config))
+                {
+                    if (existing.Contains(name, StringComparer.Ordinal)) continue;
+                    var listContent = StrategyResources.ReadList(name);
+                    if (listContent is null) continue;
+                    await web.SaveFileAsync(name, listContent);
+                }
+            }
+            catch
+            {
+                // списки догрузятся позже или отсутствуют в каталоге
             }
         }
 

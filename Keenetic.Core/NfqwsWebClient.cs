@@ -118,9 +118,10 @@ public sealed class NfqwsWebClient : IDisposable
 
     // ---------- файлы ----------
 
-    public async Task<IReadOnlyList<string>> GetFileNamesAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<string>> GetFileNamesAsync(string? type = null, CancellationToken cancellationToken = default)
     {
-        var body = await SendAsync("filenames", null, cancellationToken);
+        var parameters = type is null ? null : new Dictionary<string, string> { ["type"] = type };
+        var body = await SendAsync("filenames", parameters, cancellationToken);
         using var document = JsonDocument.Parse(body);
 
         if (!document.RootElement.TryGetProperty("files", out var files) || files.ValueKind != JsonValueKind.Array)

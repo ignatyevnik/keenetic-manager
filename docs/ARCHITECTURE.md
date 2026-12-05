@@ -3,7 +3,7 @@
 Документ отвечает на вопросы «что где лежит», «кто за что отвечает» и «как это работает целиком» —
 от нажатия кнопки в GUI до команды `opkg upgrade` на роутере и до собранного `.deb`.
 
-Версия на момент описания: **1.3.0**. Репозиторий: `github.com/ignatyevnik/keenetic-manager`.
+Версия на момент описания: **1.4.0**. Репозиторий: `github.com/ignatyevnik/keenetic-manager`.
 
 ---
 
@@ -48,6 +48,9 @@ KeeneticDesktop/
 │   ├── PackageManagers.cs          # IPackageManager: opkg и apk (определение, список, upgrade)
 │   ├── Nfqws.cs                    # поиск установленного nfqws, статус/старт/рестарт, обновления
 │   ├── NfqwsWebClient.cs           # клиент веб-панели nfqws-keenetic-web (cmd=...)
+│   ├── NfqwsConfig.cs              # разбор/формат nfqws2.conf + схема формы (порт configParser.ts)
+│   ├── StrategyCatalog.cs          # каталог пресетов стратегий, применение, списки ipset
+│   ├── Resources/strategies/       # catalog.json и ipset_*.list (из nfqws-keenetic-web, MIT)
 │   ├── AppUpdateChecker.cs         # проверка обновлений приложения по GitHub Releases
 │   └── KeeneticService.cs          # фасад: RCI + SSH + пакеты + nfqws + веб-панель для GUI/CLI
 │
@@ -103,9 +106,9 @@ KeeneticDesktop/
 │   └── ARCHITECTURE.md             # этот документ
 │
 └── dist/                           # артефакты сборки (в git не попадает)
-    ├── keenetic-{cli,gui}_1.3.0_{amd64,arm64}.deb
-    ├── keenetic-{cli,gui}-1.3.0-linux-{x64,arm64}.tar.gz
-    ├── keenetic-{wpf,cli}-1.3.0-win-x64.zip
+    ├── keenetic-{cli,gui}_1.4.0_{amd64,arm64}.deb
+    ├── keenetic-{cli,gui}-1.4.0-linux-{x64,arm64}.tar.gz
+    ├── keenetic-{wpf,cli}-1.4.0-win-x64.zip
     └── SHA256SUMS
 ```
 
@@ -346,13 +349,13 @@ GET  /rci/components/list  (до 20 попыток, 1 раз в секунду)
 
 ```text
 GET https://api.github.com/repos/<owner>/<repo>/releases/latest
-← { tag_name: "v1.3.0", html_url: "…/releases/tag/v1.3.0", body: "…", assets: [ { name: "….deb" }, … ] }
+← { tag_name: "v1.4.0", html_url: "…/releases/tag/v1.4.0", body: "…", assets: [ { name: "….deb" }, … ] }
 ```
 
 * версия приложения — `Assembly.GetEntryAssembly().GetName().Version` (то есть `<Version>` из csproj);
 * репозиторий по умолчанию `ignatyevnik/keenetic-manager`, переопределяется `KEENETIC_UPDATE_REPO`
   (например, для форка);
-* сравнение — по числовым компонентам (`v1.3.0` → `1.3.0`, суффиксы `-rc1`/`+build` отбрасываются);
+* сравнение — по числовым компонентам (`v1.4.0` → `1.4.0`, суффиксы `-rc1`/`+build` отбрасываются);
 * ответ `404` — «репозиторий/релизы не найдены», `403/429` — «GitHub ограничил частоту запросов»;
 * автоустановки нет: GUI предлагает открыть страницу релиза (`Process.Start` + `UseShellExecute`,
   на Linux это xdg-open), CLI печатает ссылку и список файлов.
@@ -425,7 +428,7 @@ WPF не собирается под Linux — для Linux сделан Avaloni
 dotnet build KeeneticManager.slnx -c Release
 ```
 
-Версия задаётся `<Version>` в трёх `csproj` (`1.3.0`). `tools/build-linux.py` берёт её оттуда,
+Версия задаётся `<Version>` в трёх `csproj` (`1.4.0`). `tools/build-linux.py` берёт её оттуда,
 если не передан `--version`.
 
 ### 9.2. Linux-публикация
@@ -500,7 +503,7 @@ packaging/linux/build-all.sh            # всё, что доступно в с�
 
 ### 9.6. Релиз
 
-Теги `v1.1.0`, `v1.1.1`, `v1.3.0` (аннотированные). В релиз кладутся **8 Linux-файлов + 2 Windows-zip
+Теги `v1.1.0`, `v1.1.1`, `v1.4.0` (аннотированные). В релиз кладутся **8 Linux-файлов + 2 Windows-zip
 + MSI + `SHA256SUMS`**; проверка у пользователя — `sha256sum -c SHA256SUMS`.
 
 Релиз собирается автоматически: push тега `v*` запускает `.github/workflows/release.yml` — два джоба
@@ -509,7 +512,27 @@ packaging/linux/build-all.sh            # всё, что доступно в с�
 создаёт релиз (`--generate-notes`) и прикладывает все файлы.
 Вручную то же самое можно сделать через `gh release create`.
 
-### 9.7. Тесты
+### 9.7. Форма nfqws2.conf и пресеты стратегий
+
+`NfqwsConfigDocument.Parse` разбирает `nfqws2.conf` в `NfqwsConfigValues`: поддерживает комментарии,
+одинарные/двойные кавычки, многострочные значения, подстановку `$VAR`/`${VAR}` (глубина 5),
+`NFQWS_EXTRA_ARGS` как `$MODE_*` или через `MODE_*`-переменные. `Format` меняет только значения
+известных ключей, сохраняя комментарии, отступы и кавычки; отсутствующие не-default ключи
+дописываются в конец. Round-trip на реальном `nfqws2.conf` из `nfqws2-keenetic` совпадает байт-в-байт.
+
+`StrategyCatalog` грузит вшитый `Resources/strategies/catalog.json` (28 пресетов, MIT,
+`nfqws-keenetic-web`). `ApplyPreset` переносит аргументы раздела, добавляет недостающие
+`--blob`/`--lua-init` в `NFQWS_BASE_ARGS` (с учётом `--blob=alias:` и `--fastpath-workaround=`),
+мёржит порты из `--filter-tcp/udp` в `TCP_PORTS`/`UDP_PORTS`. `ExceedsPortLimit` повторяет
+ограничение `xt_multiport` (15 слотов, диапазон = 2).
+
+В GUI кнопка «Форма…» в редакторе строит диалог по `NfqwsConfigSchema.Fields` (текст, многострочный
+текст, чекбокс, режим). «Применить пресет» обновляет значения формы, «Сохранить в конфиг» —
+`Format` + `filesave`, затем `EnsureStrategyListsAsync` догружает недостающие `ipset_*.list`
+в `/opt/etc/nfqws2/lists/`. Форма доступна для `.conf`-файлов; для старого `nfqws.conf` остаётся
+текстовый редактор.
+
+### 9.8. Тесты
 
 Отдельного тест-проекта нет. Проверки: `dotnet build` без предупреждений (в CI —
 `.github/workflows/build.yml` на Windows и Linux), смоук-запуск GUI с тестовым конфигом,
