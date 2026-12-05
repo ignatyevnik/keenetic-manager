@@ -1,5 +1,5 @@
 Name:           keenetic-gui
-Version:        1.1.1
+Version:        1.2.0
 Release:        1%{?dist}
 Summary:        Keenetic/Netcraze router GUI (RCI + Entware SSH)
 License:        Proprietary
@@ -43,5 +43,5 @@ install -m 0644 %{_sourcedir}/README.md %{buildroot}/usr/share/doc/keenetic-gui/
 /usr/share/doc/keenetic-gui/README.md
 
 %changelog
-* Wed Dec 03 2025 Keenetic Manager <noreply@example.invalid> - 1.1.1-1
+* Wed Dec 03 2025 Keenetic Manager <noreply@example.invalid> - 1.2.0-1
 - Первый пакет: GUI для Linux (Avalonia)

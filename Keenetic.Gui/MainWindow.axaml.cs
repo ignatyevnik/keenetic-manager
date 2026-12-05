@@ -27,6 +27,7 @@ public partial class MainWindow : Window
     private bool _nfqwsBusy;
     private bool _wifiBusy;
     private bool _firmwareBusy;
+    private bool _appUpdateBusy;
     private bool _disksBusy;
     private bool _devicesBusy;
     private readonly List<PackageUpdate> _nfqwsUpdates = new();
@@ -43,6 +44,7 @@ public partial class MainWindow : Window
 
         LoadSettingsToUi();
         LocalIpText.Text = "Мой IP: " + KeeneticService.GetLocalIpAddress();
+        AppVersionText.Text = "Версия " + AppUpdateChecker.CurrentVersion;
         SettingsPath.Text = "Файл настроек: " + SettingsStore.DefaultPath;
 
         Opened += async (_, _) =>
@@ -1069,9 +1071,47 @@ public partial class MainWindow : Window
         }
     }
 
+    // ================= ОБНОВЛЕНИЕ ПРИЛОЖЕНИЯ =================
+
+    private async void OnAppUpdateCheckClick(object? sender, RoutedEventArgs e)
+    {
+        if (_appUpdateBusy) return;
+
+        _appUpdateBusy = true;
+        AppUpdateButton.IsEnabled = false;
+        AppUpdateStatus.Text = "Проверка обновлений…";
+
+        try
+        {
+            using var checker = new AppUpdateChecker();
+            var info = await checker.CheckAsync();
+
+            AppUpdateStatus.Text = info.HasUpdate
+                ? $"Доступна версия {info.LatestVersion} (установлена {info.CurrentVersion})."
+                : $"Установлена последняя версия {info.CurrentVersion}.";
+
+            if (!info.HasUpdate) return;
+
+            var open = await ConfirmAsync(
+                $"Доступна новая версия {info.LatestVersion}.\nУстановлена {info.CurrentVersion}.\n\nОткрыть страницу релиза в браузере?",
+                "Открыть релиз", "Позже");
+
+            if (open) AppUpdateChecker.OpenReleasePage(info.ReleaseUrl);
+        }
+        catch (Exception ex)
+        {
+            AppUpdateStatus.Text = "Не удалось проверить: " + ex.Message;
+        }
+        finally
+        {
+            _appUpdateBusy = false;
+            AppUpdateButton.IsEnabled = true;
+        }
+    }
+
     // ================= ДИАЛОГИ =================
 
-    private async Task<bool> ConfirmAsync(string message)
+    private async Task<bool> ConfirmAsync(string message, string okText = "Да", string cancelText = "Нет")
     {
         var window = new Window
         {
@@ -1084,8 +1124,8 @@ public partial class MainWindow : Window
         };
 
         var confirmed = false;
-        var yes = new Button { Content = "Да", MinWidth = 100 };
-        var no = new Button { Content = "Нет", MinWidth = 100 };
+        var yes = new Button { Content = okText, MinWidth = 100 };
+        var no = new Button { Content = cancelText, MinWidth = 100 };
 
         yes.Click += (_, _) => { confirmed = true; window.Close(); };
         no.Click += (_, _) => window.Close();

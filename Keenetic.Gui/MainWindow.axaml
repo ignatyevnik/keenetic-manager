@@ -81,6 +81,7 @@
 
     <!-- Боковое меню -->
     <Border Grid.Column="0" Background="#15181E" Padding="14,18">
+      <ScrollViewer VerticalScrollBarVisibility="Auto">
       <StackPanel Spacing="2">
         <TextBlock Text="Keenetic Manager" FontSize="19" FontWeight="Bold" Foreground="#309DD8"
                    HorizontalAlignment="Center" Margin="0,0,0,18"/>
@@ -99,7 +100,13 @@
         <TextBlock Text="Статус подключения:" Classes="muted" Margin="0,22,0,4"/>
         <TextBlock x:Name="ConnStatus" Text="Ожидание…" Foreground="#FFC107" FontWeight="SemiBold" TextWrapping="Wrap"/>
         <TextBlock x:Name="ConnDetail" Classes="muted" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0"/>
+
+        <TextBlock Text="Обновление приложения:" Classes="muted" Margin="0,18,0,4"/>
+        <Button x:Name="AppUpdateButton" Classes="nav" Content="Проверить обновления" Click="OnAppUpdateCheckClick" Margin="0,0,0,4"/>
+        <TextBlock x:Name="AppVersionText" Classes="muted" FontSize="11" TextWrapping="Wrap"/>
+        <TextBlock x:Name="AppUpdateStatus" Classes="muted" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0"/>
       </StackPanel>
+      </ScrollViewer>
     </Border>
 
     <!-- Контент -->

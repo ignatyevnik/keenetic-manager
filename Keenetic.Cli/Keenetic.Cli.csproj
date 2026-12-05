@@ -10,7 +10,7 @@
     <RootNamespace>Keenetic.Cli</RootNamespace>
     <InvariantGlobalization>true</InvariantGlobalization>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
-    <Version>1.1.1</Version>
+    <Version>1.2.0</Version>
     <Authors>Keenetic Manager</Authors>
     <Description>Keenetic/Netcraze router CLI: RCI, SSH, opkg/apk, nfqws2 updates</Description>
   </PropertyGroup>

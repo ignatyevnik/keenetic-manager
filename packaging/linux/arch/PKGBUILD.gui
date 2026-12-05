@@ -1,7 +1,7 @@
 # PKGBUILD для Arch Linux / Manjaro — графическое приложение.
 # Сборка: TARGET=gui ./build-pacman.sh
 pkgname=keenetic-gui
-pkgver=1.1.1
+pkgver=1.2.0
 pkgrel=1
 pkgdesc='Keenetic/Netcraze router GUI (RCI + Entware SSH)'
 arch=('x86_64' 'aarch64')

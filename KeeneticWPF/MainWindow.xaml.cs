@@ -50,6 +50,7 @@ namespace KeeneticWPF
         
         private DispatcherTimer _dashboardTimer = new();
         private bool _isCheckingFirmware = false;
+        private bool _appUpdateBusy;
         private bool _isUpdatingDashboard = false;
 
         public class OpkgUpdate { public string Package { get; set; } = ""; public string CurrentVersion { get; set; } = ""; public string NewVersion { get; set; } = ""; }
@@ -63,11 +64,50 @@ namespace KeeneticWPF
 
             LoadSettings();
             RecreateHttpClient();
+            TxtAppVersion.Text = "Версия " + AppUpdateChecker.CurrentVersion;
 
             _dashboardTimer.Interval = TimeSpan.FromSeconds(3);
             _dashboardTimer.Tick += async (s, e) => await UpdateDashboardAsync();
 
             Loaded += MainWindow_Loaded;
+        }
+
+        private async void BtnAppUpdate_Click(object sender, RoutedEventArgs e)
+        {
+            if (_appUpdateBusy) return;
+
+            _appUpdateBusy = true;
+            BtnAppUpdate.IsEnabled = false;
+            TxtAppUpdate.Text = "Проверка обновлений...";
+
+            try
+            {
+                using var checker = new AppUpdateChecker();
+                var info = await checker.CheckAsync();
+
+                TxtAppUpdate.Text = info.HasUpdate
+                    ? $"Доступна версия {info.LatestVersion} (установлена {info.CurrentVersion})."
+                    : $"Установлена последняя версия {info.CurrentVersion}.";
+
+                if (info.HasUpdate)
+                {
+                    var result = MessageBox.Show(
+                        $"Доступна новая версия {info.LatestVersion}.\nУстановлена {info.CurrentVersion}.\n\nОткрыть страницу релиза в браузере?",
+                        "Обновление приложения", MessageBoxButton.YesNo, MessageBoxImage.Information);
+
+                    if (result == MessageBoxResult.Yes)
+                        AppUpdateChecker.OpenReleasePage(info.ReleaseUrl);
+                }
+            }
+            catch (Exception ex)
+            {
+                TxtAppUpdate.Text = "Не удалось проверить: " + ex.Message;
+            }
+            finally
+            {
+                _appUpdateBusy = false;
+                BtnAppUpdate.IsEnabled = true;
+            }
         }
 
         private void RecreateHttpClient()

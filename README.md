@@ -27,6 +27,8 @@
 * Настройки в одном `settings.json` (Windows: `%APPDATA%\KeeneticManager`, Linux:
   `$XDG_CONFIG_HOME/keenetic`), переопределение через `KEENETIC_CONFIG_DIR`. Шаблон:
   [settings.example.json](settings.example.json).
+* Проверка обновлений **самого приложения** по GitHub Releases: кнопка внизу боковой панели
+  в GUI и `keenetic-cli update` (с `--open` — сразу открыть страницу релиза).
 
 ## Сборка
 
@@ -47,6 +49,7 @@ keenetic-cli [параметры] <команда> [аргументы]
 
 info                            состояние роутера, менеджер пакетов, nfqws
 check                           проверить обновления NFQWS и всех пакетов
+update                          проверить обновление самого приложения
 nfqws status|start|stop|restart
 nfqws check                     проверить только nfqws2-keenetic + nfqws-keenetic-web
 nfqws update [--yes]            установить обновления и перезапустить службу
@@ -57,12 +60,13 @@ config path|show|init [--force]
 
 Параметры: `--ssh-host`, `--ssh-port`, `--ssh-user`, `--ssh-password`, `--base-url`, `--login`,
 `--password`, `--web-url`, `--web-login`, `--web-password`, `--package-manager opkg|apk|auto`,
-`--insecure`, `--timeout <сек>`, `--json`, `--yes`, `--config <путь>`.
+`--insecure`, `--timeout <сек>`, `--json`, `--yes`, `--open`, `--config <путь>`.
 
 Коды возврата: `0` — успех, `1` — ошибка, `2` — неверные аргументы, `3` — доступны обновления.
 
 ```bash
 keenetic-cli --ssh-host 192.168.1.1 --ssh-password '...' info
+keenetic-cli update
 keenetic-cli nfqws check --json
 keenetic-cli nfqws update --yes
 keenetic-cli packages upgrade --all --yes
@@ -83,7 +87,7 @@ keenetic-cli packages upgrade --all --yes
 Запуск из распакованного tar.gz:
 
 ```bash
-tar -xzf keenetic-gui-1.1.1-linux-x64.tar.gz
+tar -xzf keenetic-gui-1.2.0-linux-x64.tar.gz
 ./keenetic-gui
 ```
 
@@ -107,12 +111,27 @@ tar -xzf keenetic-gui-1.1.1-linux-x64.tar.gz
 когда-то ставили вручную из `.ipk`, обновлений через opkg не будет — проверьте `ls /opt/etc/opkg/*.conf`.
 Старый `nfqws-keenetic` и новый `nfqws2-keenetic` — разные пакеты, апгрейд выполняется только для установленного.
 
+## Обновление приложения
+
+Приложение проверяет свои обновления по GitHub Releases (репозиторий
+`ignatyevnik/keenetic-manager`, переопределяется переменной `KEENETIC_UPDATE_REPO`):
+
+* в GUI кнопка **«Проверить обновления»** находится внизу левой панели, под статусом подключения;
+  если версия новее — предлагается открыть страницу релиза в браузере;
+* в CLI — `keenetic-cli update` (код возврата `3`, если доступна новая версия) и
+  `keenetic-cli update --open`, чтобы сразу открыть релиз; `--json` даёт машиночитаемый вывод.
+
+Сравнивается версия запущенной сборки (`<Version>` из csproj, т.е. 1.2.0) с `tag_name`
+последнего релиза. Автоматической установки нет: приложение не подменяет свои файлы, а открывает
+страницу релиза, откуда скачивается нужный пакет (`.deb`/tar.gz для Linux). Такой подход не требует
+прав администратора и одинаково работает для установленной версии и для распакованного tar.gz.
+
 ## Linux-сборка пакетов
 
 `Docker`/`dpkg`/`rpmbuild` не нужны для базовых артефактов — публикация кросс-платформенная:
 
 ```bash
-python3 tools/build-linux.py --version 1.1.1            # cli + gui, linux-x64 и linux-arm64
+python3 tools/build-linux.py --version 1.2.0            # cli + gui, linux-x64 и linux-arm64
 python3 tools/build-linux.py --targets gui              # только GUI
 ```
 
@@ -133,8 +152,8 @@ python3 tools/build-linux.py --targets gui              # только GUI
 Установка `.deb`:
 
 ```bash
-sudo apt install ./dist/keenetic-gui_1.1.1_amd64.deb   # GUI + ярлык в меню
-sudo apt install ./dist/keenetic-cli_1.1.1_amd64.deb   # CLI
+sudo apt install ./dist/keenetic-gui_1.2.0_amd64.deb   # GUI + ярлык в меню
+sudo apt install ./dist/keenetic-cli_1.2.0_amd64.deb   # CLI
 ```
 
 ## Безопасность и ограничения

@@ -63,6 +63,7 @@ internal static class Program
         {
             "info" => await InfoAsync(options),
             "check" => await CheckAsync(options),
+            "update" => await UpdateAsync(options),
             "nfqws" => await NfqwsAsync(options, rest),
             "packages" or "pkg" => await PackagesAsync(options, rest),
             "config" => ConfigAsync(options, rest),
@@ -237,6 +238,47 @@ internal static class Program
 
         var hasUpdates = all.Count > 0 || report is { HasUpdates: true };
         return hasUpdates ? ExitUpdatesAvailable : ExitOk;
+    }
+
+    private static async Task<int> UpdateAsync(Options options)
+    {
+        using var checker = new AppUpdateChecker();
+        var info = await checker.CheckAsync();
+
+        if (options.Json)
+        {
+            Console.WriteLine(JsonSerializer.Serialize(new
+            {
+                current = info.CurrentVersion,
+                latest = info.LatestVersion,
+                hasUpdate = info.HasUpdate,
+                releaseUrl = info.ReleaseUrl,
+                publishedAt = info.PublishedAt,
+                assets = info.Assets,
+            }, JsonOutput));
+        }
+        else
+        {
+            WriteRow("Установлено", info.CurrentVersion);
+            WriteRow("Последний релиз", info.LatestVersion);
+
+            if (info.HasUpdate)
+            {
+                Console.WriteLine($"Доступно обновление приложения {info.LatestVersion}.");
+                Console.WriteLine("Страница релиза: " + info.ReleaseUrl);
+                if (info.Assets.Count > 0)
+                    Console.WriteLine("Файлы: " + string.Join(", ", info.Assets));
+            }
+            else
+            {
+                Console.WriteLine("Установлена последняя версия приложения.");
+            }
+        }
+
+        if (options.Open && info.HasUpdate)
+            AppUpdateChecker.OpenReleasePage(info.ReleaseUrl);
+
+        return info.HasUpdate ? ExitUpdatesAvailable : ExitOk;
     }
 
     private static async Task<int> NfqwsAsync(Options options, List<string> rest)
@@ -538,6 +580,7 @@ internal static class Program
         public bool Json;
         public bool Yes;
         public bool Quiet;
+        public bool Open;
         public bool Help;
         public bool Version;
         public PackageManagerKind? PackageManager;
@@ -562,7 +605,7 @@ internal static class Program
 
         var knownFlags = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            "--help", "-h", "--version", "--json", "--yes", "-y", "--quiet", "-q", "--insecure",
+            "--help", "-h", "--version", "--json", "--yes", "-y", "--quiet", "-q", "--insecure", "--open",
         };
 
         for (var i = 0; i < options1.Length; i++)
@@ -612,6 +655,7 @@ internal static class Program
         options.Json = flags.Contains("--json");
         options.Yes = flags.Contains("--yes") || flags.Contains("-y");
         options.Quiet = flags.Contains("--quiet") || flags.Contains("-q");
+        options.Open = flags.Contains("--open");
 
         options.ConfigPath = values.GetValueOrDefault("--config");
         options.Settings = SettingsStore.Load(options.ConfigPath);
@@ -677,6 +721,7 @@ internal static class Program
             Команды:
               info                        состояние роутера, менеджер пакетов, nfqws
               check                       проверить обновления NFQWS и всех пакетов
+              update                      проверить обновление самого приложения
               nfqws status|start|stop|restart
               nfqws check                 только проверить обновления nfqws2-keenetic
               nfqws update [--yes]        установить обновления и перезапустить службу
@@ -696,17 +741,20 @@ internal static class Program
               --json                      машиночитаемый вывод
               --yes, -y                   не спрашивать подтверждение
               --quiet, -q                 без лишних сообщений
+              --open                      открыть страницу релиза (для update)
               --version, --help
 
             Переменные окружения:
               KEENETIC_CONFIG_DIR, KEENETIC_BASE_URL, KEENETIC_PASSWORD,
-              KEENETIC_SSH_HOST, KEENETIC_SSH_PASSWORD
+              KEENETIC_SSH_HOST, KEENETIC_SSH_PASSWORD, KEENETIC_UPDATE_REPO
 
             Коды возврата: 0 — успех, 1 — ошибка, 2 — неверные аргументы,
-                           3 — доступны обновления (для check/list).
+                           3 — доступны обновления (для check/update/list).
 
             Примеры:
               keenetic-cli info
+              keenetic-cli update
+              keenetic-cli update --open
               keenetic-cli --ssh-host 192.168.1.1 --json nfqws check
               keenetic-cli nfqws update --yes
               keenetic-cli packages upgrade --all --yes

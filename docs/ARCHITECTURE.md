@@ -3,7 +3,7 @@
 Документ отвечает на вопросы «что где лежит», «кто за что отвечает» и «как это работает целиком» —
 от нажатия кнопки в GUI до команды `opkg upgrade` на роутере и до собранного `.deb`.
 
-Версия на момент описания: **1.1.1**. Репозиторий: `github.com/ignatyevnik/keenetic-manager`.
+Версия на момент описания: **1.2.0**. Репозиторий: `github.com/ignatyevnik/keenetic-manager`.
 
 ---
 
@@ -46,6 +46,7 @@ KeeneticDesktop/
 │   ├── PackageManagers.cs          # IPackageManager: opkg и apk (определение, список, upgrade)
 │   ├── Nfqws.cs                    # поиск установленного nfqws, статус/старт/рестарт, обновления
 │   ├── NfqwsWebClient.cs           # клиент веб-панели nfqws-keenetic-web (cmd=...)
+│   ├── AppUpdateChecker.cs         # проверка обновлений приложения по GitHub Releases
 │   └── KeeneticService.cs          # фасад: RCI + SSH + пакеты + nfqws + веб-панель для GUI/CLI
 │
 ├── Keenetic.Cli/                   # консольное приложение (net10.0)
@@ -91,8 +92,8 @@ KeeneticDesktop/
 │   └── ARCHITECTURE.md             # этот документ
 │
 └── dist/                           # артефакты сборки (в git не попадает)
-    ├── keenetic-{cli,gui}_1.1.1_{amd64,arm64}.deb
-    ├── keenetic-{cli,gui}-1.1.1-linux-{x64,arm64}.tar.gz
+    ├── keenetic-{cli,gui}_1.2.0_{amd64,arm64}.deb
+    ├── keenetic-{cli,gui}-1.2.0-linux-{x64,arm64}.tar.gz
     └── SHA256SUMS
 ```
 
@@ -327,6 +328,26 @@ GET  /rci/components/list  (до 20 попыток, 1 раз в секунду)
 
 ---
 
+### 5.7. Проверка обновлений приложения
+
+`AppUpdateChecker` (Core) ходит в GitHub Releases API:
+
+```text
+GET https://api.github.com/repos/<owner>/<repo>/releases/latest
+← { tag_name: "v1.2.0", html_url: "…/releases/tag/v1.2.0", body: "…", assets: [ { name: "….deb" }, … ] }
+```
+
+* версия приложения — `Assembly.GetEntryAssembly().GetName().Version` (то есть `<Version>` из csproj);
+* репозиторий по умолчанию `ignatyevnik/keenetic-manager`, переопределяется `KEENETIC_UPDATE_REPO`
+  (например, для форка);
+* сравнение — по числовым компонентам (`v1.2.0` → `1.2.0`, суффиксы `-rc1`/`+build` отбрасываются);
+* ответ `404` — «репозиторий/релизы не найдены», `403/429` — «GitHub ограничил частоту запросов»;
+* автоустановки нет: GUI предлагает открыть страницу релиза (`Process.Start` + `UseShellExecute`,
+  на Linux это xdg-open), CLI печатает ссылку и список файлов.
+
+В GUI кнопка **«Проверить обновления»** стоит внизу левой панели под статусом подключения;
+в CLI — команда `update` (и `--open`, `--json`).
+
 ## 6. CLI (`keenetic-cli`)
 
 ```
@@ -334,6 +355,7 @@ keenetic-cli [параметры] <команда>
 
 info                      RCI + менеджер пакетов + статус nfqws
 check                     обновления nfqws и всех пакетов
+update                    обновление самого приложения (--open, --json)
 nfqws status|start|stop|restart
 nfqws check|update [--yes]
 packages list|check|upgrade [--all] [--yes]
@@ -342,10 +364,11 @@ config path|show|init [--force]
 
 Параметры: `--config`, `--base-url`, `--login`, `--password`, `--ssh-host`, `--ssh-port`,
 `--ssh-user`, `--ssh-password`, `--web-url`, `--web-login`, `--web-password`,
-`--package-manager opkg|apk|auto`, `--insecure`, `--timeout`, `--json`, `--yes`, `--help`, `--version`.
+`--package-manager opkg|apk|auto`, `--insecure`, `--timeout`, `--json`, `--yes`, `--open`,
+`--help`, `--version`.
 
 Окружение: `KEENETIC_CONFIG_DIR`, `KEENETIC_BASE_URL`, `KEENETIC_PASSWORD`, `KEENETIC_SSH_HOST`,
-`KEENETIC_SSH_PASSWORD`.
+`KEENETIC_SSH_PASSWORD`, `KEENETIC_UPDATE_REPO`.
 
 Коды возврата: `0` — успех, `1` — ошибка, `2` — аргументы, `3` — есть обновления (для скриптов).
 
@@ -366,6 +389,7 @@ config path|show|init [--force]
   `SshShell.RunAsync`), UI не блокируется.
 * ZIP — через `StorageProvider` (нативные диалоги Linux/Windows/macOS).
 * Тема — Fluent Dark, шрифт Inter вшит в приложение (кириллица не зависит от системы).
+* Внизу левой панели — версия приложения и кнопка «Проверить обновления» (`AppUpdateChecker`).
 
 ## 8. WPF GUI (`KeeneticWPF`)
 
@@ -389,7 +413,7 @@ WPF не собирается под Linux — для Linux сделан Avaloni
 dotnet build KeeneticManager.slnx -c Release
 ```
 
-Версия задаётся `<Version>` в трёх `csproj` (`1.1.1`). `tools/build-linux.py` берёт её оттуда,
+Версия задаётся `<Version>` в трёх `csproj` (`1.2.0`). `tools/build-linux.py` берёт её оттуда,
 если не передан `--version`.
 
 ### 9.2. Linux-публикация
@@ -439,7 +463,7 @@ packaging/linux/build-all.sh            # всё, что доступно в с�
 
 ### 9.5. Релиз
 
-Теги `v1.1.0`, `v1.1.1` (аннотированные). Артефакты публикуются в GitHub Releases (через `gh` или
+Теги `v1.1.0`, `v1.1.1`, `v1.2.0` (аннотированные). Артефакты публикуются в GitHub Releases (через `gh` или
 веб-интерфейс). В релиз кладутся 8 файлов + `SHA256SUMS`; проверка у пользователя —
 `sha256sum -c SHA256SUMS`.
 
@@ -513,6 +537,11 @@ Self-contained single-file: внутри .NET-рантайм, Avalonia/Skia, SSH
 1) метод в `KeeneticService` (RCI или SSH); 2) панель в `MainWindow.axaml` и `ShowPanel`;
 3) обработчики в `MainWindow.axaml.cs`; 4) при необходимости — команда в CLI. Логику в UI не писать.
 
+**Как приложение узнаёт о своих обновлениях?**
+`AppUpdateChecker` запрашивает `releases/latest` на GitHub, сравнивает `tag_name` с версией сборки
+(`<Version>` из csproj) и предлагает открыть страницу релиза. Кнопка — внизу левой панели GUI,
+команда — `keenetic-cli update`. Репозиторий можно переопределить через `KEENETIC_UPDATE_REPO`.
+
 **Есть ли тесты?**
 Пока нет; проверки — сборка, смоук GUI, структурная проверка `.deb`, ручные прогоны CLI. Следующий
 шаг — юнит-тесты на `SshShell`/`PackageManagers` с фейковым SSH и на парсер deb.
@@ -528,5 +557,6 @@ Self-contained single-file: внутри .NET-рантайм, Avalonia/Skia, SSH
 | «нет обновлений», хотя они есть | `PackageManagers.ListUpgradableAsync` (формат opkg), `opkg update` |
 | ошибка SSH | `SshShell.Run` → `SshResult.Error`, `ProbeSshAsync` |
 | редактор пуст | `NfqwsWebClient.GetFileNamesAsync`, URL панели, логин/пароль |
+| «Не удалось проверить обновление» | `AppUpdateChecker.CheckAsync`, доступ к api.github.com, `KEENETIC_UPDATE_REPO` |
 | GUI не стартует на Linux | зависимости X11/libGL, `DOTNET_BUNDLE_EXTRACT_BASE_DIR`, вывод stderr |
 | .deb не ставится | `dpkg-deb -I`, `dpkg --print-architecture`, `apt --fix-broken install` |

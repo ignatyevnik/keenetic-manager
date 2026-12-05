@@ -110,6 +110,7 @@
 
         <!-- БОКОВАЯ ПАНЕЛЬ -->
         <Border Grid.Column="0" Background="#15181E" Padding="15,20">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel>
                 <TextBlock Text="Keenetic Manager" FontSize="20" FontWeight="Bold" Margin="0,0,0,25" Foreground="#309DD8" HorizontalAlignment="Center"/>
                 
@@ -129,7 +130,13 @@
                 
                 <TextBlock Text="Статус подключения:" Margin="0,30,0,5" Foreground="#8A93A6" HorizontalAlignment="Center"/>
                 <TextBlock x:Name="TxtConnStatus" Text="Ожидание..." Foreground="#FFC107" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+
+                <TextBlock Text="Обновление приложения:" Margin="0,22,0,5" Foreground="#8A93A6" HorizontalAlignment="Center"/>
+                <Button x:Name="BtnAppUpdate" Content="Проверить обновления" Click="BtnAppUpdate_Click" Margin="0,0,0,6" HorizontalContentAlignment="Center" HorizontalAlignment="Stretch"/>
+                <TextBlock x:Name="TxtAppVersion" Text="Версия —" Foreground="#8A93A6" FontSize="11" HorizontalAlignment="Center"/>
+                <TextBlock x:Name="TxtAppUpdate" Foreground="#8A93A6" FontSize="11" TextWrapping="Wrap" HorizontalAlignment="Center" Margin="0,4,0,0"/>
             </StackPanel>
+            </ScrollViewer>
         </Border>
 
         <!-- ОСНОВНАЯ ОБЛАСТЬ -->
