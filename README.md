@@ -34,13 +34,14 @@
 
 ```powershell
 dotnet build KeeneticManager.slnx -c Release
+
+python tools/build-windows.py     # keenetic-wpf + keenetic-cli (win-x64, self-contained)
+python tools/build-linux.py      # .deb и tar.gz (linux-x64/arm64)
 ```
 
-Windows-приложение (WPF):
-
-```powershell
-dotnet publish KeeneticWPF\KeeneticWPF.csproj -c Release -r win-x64 --self-contained true
-```
+Сборка на GitHub: `.github/workflows/build.yml` проверяет Windows-решение и Linux-проекты на push/PR,
+`.github/workflows/release.yml` по тегу `v*` собирает Linux-пакеты и Windows-zip и публикует релиз
+с ассетами автоматически.
 
 ## keenetic-cli
 
@@ -123,8 +124,9 @@ tar -xzf keenetic-gui-1.2.0-linux-x64.tar.gz
 
 Сравнивается версия запущенной сборки (`<Version>` из csproj, т.е. 1.2.0) с `tag_name`
 последнего релиза. Автоматической установки нет: приложение не подменяет свои файлы, а открывает
-страницу релиза, откуда скачивается нужный пакет (`.deb`/tar.gz для Linux). Такой подход не требует
-прав администратора и одинаково работает для установленной версии и для распакованного tar.gz.
+страницу релиза, откуда скачивается нужный пакет (`.deb`/tar.gz для Linux, `.zip` для Windows). Такой
+подход не требует прав администратора и одинаково работает для установленной версии и для
+распакованного архива.
 
 ## Linux-сборка пакетов
 
@@ -140,6 +142,7 @@ python3 tools/build-linux.py --targets gui              # только GUI
 | Формат | Как собрать | Файл |
 |---|---|---|
 | tar.gz | `python3 tools/build-linux.py` | `keenetic-{cli,gui}-<ver>-<rid>.tar.gz` |
+| `.zip` (Windows) | `python tools/build-windows.py` | `keenetic-{wpf,cli}-<ver>-win-x64.zip` |
 | `.deb` | `python3 tools/build-linux.py` (без dpkg-deb) | `keenetic-{cli,gui}_<ver>_amd64.deb` |
 | `.rpm` | `packaging/linux/rpm/build-rpm.sh` (нужен `rpmbuild`, целевая арх.) | `keenetic-{cli,gui}-<ver>-1.*.rpm` |
 | pacman | `packaging/linux/arch/build-pacman.sh` (нужен `makepkg`; `TARGET=cli` или `TARGET=gui`) | `keenetic-{cli,gui}-<ver>-1-*.pkg.tar.zst` |
@@ -155,6 +158,22 @@ python3 tools/build-linux.py --targets gui              # только GUI
 sudo apt install ./dist/keenetic-gui_1.2.0_amd64.deb   # GUI + ярлык в меню
 sudo apt install ./dist/keenetic-cli_1.2.0_amd64.deb   # CLI
 ```
+
+## Windows-сборка
+
+```powershell
+python tools/build-windows.py            # wpf + cli, win-x64
+python tools/build-windows.py --targets cli
+```
+
+Получаются переносимые архивы (self-contained, .NET ставить не нужно):
+
+* `keenetic-wpf-1.2.0-win-x64.zip` — `KeeneticWPF.exe`, графическое приложение (Windows);
+* `keenetic-cli-1.2.0-win-x64.zip` — `keenetic-cli.exe`, консоль.
+
+Распаковать и запустить; при первом запуске SmartScreen может предупредить о неподписанном файле
+(«Подробнее» → «Выполнить всё равно»). Настройки — `%APPDATA%\KeeneticManager\settings.json`, общие
+с CLI и Linux-версией.
 
 ## Безопасность и ограничения
 

@@ -22,7 +22,7 @@
 | DNS, диски, клиенты, Wi-Fi, прошивка | RCI show/parse + SSH |
 | GUI | WPF (Windows) и Avalonia (Linux/Windows/macOS) |
 | CLI | `keenetic-cli` (Linux/Windows/macOS) |
-| Пакеты | `.deb`, `.rpm`, pacman, AppImage, tar.gz |
+| Пакеты | `.deb`, `.rpm`, pacman, AppImage, tar.gz, `.zip` (Windows) |
 
 ---
 
@@ -72,7 +72,12 @@ KeeneticDesktop/
 │   └── icon.ico                    # иконка
 │
 ├── tools/
-│   └── build-linux.py              # publish + tar.gz + .deb + SHA256SUMS для linux-x64/arm64
+│   ├── build-linux.py              # publish + tar.gz + .deb + SHA256SUMS для linux-x64/arm64
+│   └── build-windows.py            # publish + zip для win-x64 (WPF и CLI)
+│
+├── .github/workflows/
+│   ├── build.yml                   # push/PR: сборка Windows-решения и Linux-проектов
+│   └── release.yml                 # тег v*: Linux+Windows пакеты → GitHub Release
 │
 ├── packaging/linux/
 │   ├── build-all.sh                # всё сразу (deb + rpm + pacman + AppImage, если есть инструменты)
@@ -94,6 +99,7 @@ KeeneticDesktop/
 └── dist/                           # артефакты сборки (в git не попадает)
     ├── keenetic-{cli,gui}_1.2.0_{amd64,arm64}.deb
     ├── keenetic-{cli,gui}-1.2.0-linux-{x64,arm64}.tar.gz
+    ├── keenetic-{wpf,cli}-1.2.0-win-x64.zip
     └── SHA256SUMS
 ```
 
@@ -434,7 +440,18 @@ python3 tools/build-linux.py            # cli + gui, linux-x64 + linux-arm64
 
 Результат: ELF-бинарник ~40 МБ (GUI ~48 МБ), проверка магией `\x7fELF`.
 
-### 9.3. `.deb`
+### 9.3. Windows-публикация
+
+```powershell
+python tools/build-windows.py           # wpf + cli, win-x64
+```
+
+Те же флаги single-file, только RID `win-x64`. `KeeneticWPF.exe` (WPF) и `keenetic-cli.exe`
+упаковываются в zip вместе с README: `keenetic-wpf-<ver>-win-x64.zip`,
+`keenetic-cli-<ver>-win-x64.zip`. Проверка — PE-магия `MZ`. Скрипт дописывает суммы Windows-файлов
+к существующему `dist/SHA256SUMS`.
+
+### 9.4. `.deb`
 
 `build-linux.py`:
 
@@ -450,7 +467,7 @@ python3 tools/build-linux.py            # cli + gui, linux-x64 + linux-arm64
 После сборки выполняется самопроверка (`verify_deb`): состав ar, поля `control`, наличие корня,
 каталога `./usr/bin`, ELF-магия и режим `0755`.
 
-### 9.4. rpm / pacman / AppImage
+### 9.5. rpm / pacman / AppImage
 
 Скрипты в `packaging/linux/` принимают `VERSION`, `RID`, `TARGET=cli|gui`:
 
@@ -461,17 +478,22 @@ packaging/linux/appimage/build-appimage.sh  # нужен appimagetool (скач�
 packaging/linux/build-all.sh            # всё, что доступно в системе
 ```
 
-### 9.5. Релиз
+### 9.6. Релиз
 
-Теги `v1.1.0`, `v1.1.1`, `v1.2.0` (аннотированные). Артефакты публикуются в GitHub Releases (через `gh` или
-веб-интерфейс). В релиз кладутся 8 файлов + `SHA256SUMS`; проверка у пользователя —
-`sha256sum -c SHA256SUMS`.
+Теги `v1.1.0`, `v1.1.1`, `v1.2.0` (аннотированные). В релиз кладутся **8 Linux-файлов + 2 Windows-zip
++ `SHA256SUMS`**; проверка у пользователя — `sha256sum -c SHA256SUMS`.
 
-### 9.6. Тесты
+Релиз собирается автоматически: push тега `v*` запускает `.github/workflows/release.yml` — два джоба
+(`ubuntu-latest` собирает `.deb`/tar.gz, `windows-latest` — zip), затем джоб `publish` скачивает
+артефакты, пересчитывает `SHA256SUMS`, создаёт релиз (`--generate-notes`) и прикладывает все файлы.
+Вручную то же самое можно сделать через `gh release create`.
 
-Отдельного тест-проекта нет. Проверки: `dotnet build` без предупреждений, смоук-запуск GUI с
-тестовым конфигом, структурная валидация `.deb` (сравнение с эталонным Debian-пакетом),
-`SHA256SUMS`, ручные прогоны CLI (`info`, `config`, `nfqws check`).
+### 9.7. Тесты
+
+Отдельного тест-проекта нет. Проверки: `dotnet build` без предупреждений (в CI —
+`.github/workflows/build.yml` на Windows и Linux), смоук-запуск GUI с тестовым конфигом,
+структурная валидация `.deb` (сравнение с эталонным Debian-пакетом), `SHA256SUMS`, ручные прогоны
+CLI (`info`, `update`, `config`, `nfqws check`).
 
 ---
 

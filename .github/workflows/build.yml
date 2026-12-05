@@ -1,0 +1,37 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    name: Windows (WPF + CLI)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build solution
+        run: dotnet build KeeneticManager.slnx -c Release --nologo
+
+  linux:
+    name: Linux (Core + CLI + Avalonia GUI)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build CLI
+        run: dotnet build Keenetic.Cli/Keenetic.Cli.csproj -c Release --nologo
+
+      - name: Build Avalonia GUI
+        run: dotnet build Keenetic.Gui/Keenetic.Gui.csproj -c Release --nologo
